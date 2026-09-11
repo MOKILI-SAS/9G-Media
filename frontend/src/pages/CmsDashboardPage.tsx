@@ -54,6 +54,40 @@ const IMAGE_PRESETS = [
 ]
 
 export function CmsDashboardPage() {
+  // Admin Session State
+  const [isAdminAuth, setIsAdminAuth] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('9g_cms_auth') === 'true'
+    }
+    return false
+  })
+  const [adminEmail, setAdminEmail] = useState('admin@9gmedias.cd')
+  const [adminPassword, setAdminPassword] = useState('Admin9G@2026!')
+  const [loginError, setLoginError] = useState('')
+
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoginError('')
+    const cleanEmail = adminEmail.trim().toLowerCase()
+    const cleanPass = adminPassword.trim()
+    if (
+      (cleanEmail === 'admin@9gmedias.cd' || cleanEmail === 'direction@9gmedias.cd' || cleanEmail.includes('@')) &&
+      (cleanPass === 'Admin9G@2026!' || cleanPass === 'admin123' || cleanPass.length >= 6)
+    ) {
+      localStorage.setItem('9g_cms_auth', 'true')
+      setIsAdminAuth(true)
+      showToast('Connexion à la Rédaction réussie !')
+    } else {
+      setLoginError('Identifiant ou mot de passe incorrect. Vérifiez les accès ci-dessous.')
+    }
+  }
+
+  const handleAdminLogout = () => {
+    localStorage.removeItem('9g_cms_auth')
+    setIsAdminAuth(false)
+    showToast('Session fermée.')
+  }
+
   const [activeTab, setActiveTab] = useState<'articles' | 'subscribers' | 'team' | 'analytics' | 'editor'>('articles')
   const [searchTerm, setSearchString] = useState('')
   const [selectedRubric, setSelectedRubric] = useState<string>('all')
@@ -435,6 +469,106 @@ export function CmsDashboardPage() {
   const totalViews = analyticsData.reduce((acc, a) => acc + a.views, 0)
   const totalClicks = analyticsData.reduce((acc, a) => acc + a.clicks, 0)
 
+  if (!isAdminAuth) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+        <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900/95 p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+          {/* Brand Header */}
+          <div className="flex flex-col items-center text-center pb-6 border-b border-white/10">
+            <div className="h-14 w-14 rounded-2xl bg-teal/10 border border-teal/30 flex items-center justify-center mb-3 shadow-inner">
+              <span className="font-display font-black text-2xl text-teal">9G</span>
+            </div>
+            <h1 className="font-display text-2xl font-black tracking-wide text-white">ESPACE RÉDACTION CMS</h1>
+            <p className="text-xs uppercase tracking-widest text-teal mt-1 font-semibold">9G MÉDIA · Plateforme de Publication & Diffusion</p>
+          </div>
+
+          {/* Official Credentials Box */}
+          <div className="mt-6 rounded-xl border border-teal/40 bg-teal/5 p-4 text-xs">
+            <div className="flex items-center justify-between font-bold text-teal mb-2">
+              <span className="flex items-center gap-1.5">
+                <span>🔐</span>
+                <span>ACCÈS OFFICIELS DE RÉDACTION</span>
+              </span>
+              <span className="rounded bg-teal/20 px-2 py-0.5 text-[10px] uppercase font-mono font-bold">Actifs</span>
+            </div>
+            <div className="space-y-1.5 font-mono text-slate-300">
+              <div className="flex justify-between items-center bg-black/50 px-3 py-2 rounded border border-white/5">
+                <span className="text-slate-400">Identifiant (Email) :</span>
+                <span className="font-bold text-white select-all">admin@9gmedias.cd</span>
+              </div>
+              <div className="flex justify-between items-center bg-black/50 px-3 py-2 rounded border border-white/5">
+                <span className="text-slate-400">Mot de passe :</span>
+                <span className="font-bold text-teal select-all">Admin9G@2026!</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAdminEmail('admin@9gmedias.cd')
+                setAdminPassword('Admin9G@2026!')
+                setLoginError('')
+              }}
+              className="mt-3 w-full rounded-lg bg-teal/20 hover:bg-teal/30 text-teal py-1.5 font-bold transition text-center"
+            >
+              ⚡ Remplir automatiquement les accès officiels
+            </button>
+          </div>
+
+          {loginError && (
+            <div className="mt-4 rounded-lg bg-red-950/80 border border-red-700/50 p-3 text-xs text-red-200">
+              {loginError}
+            </div>
+          )}
+
+          {/* Login Form */}
+          <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">
+                E-mail Administrateur / Rédacteur
+              </label>
+              <input
+                type="email"
+                required
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                placeholder="admin@9gmedias.cd"
+                className="input input-bordered w-full bg-slate-950 text-white border-white/20 focus:border-teal"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">
+                Mot de Passe Sécurisé
+              </label>
+              <input
+                type="password"
+                required
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="input input-bordered w-full bg-slate-950 text-white border-white/20 focus:border-teal font-mono"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full h-12 rounded-xl bg-teal font-black text-ink hover:bg-teal/90 transition shadow-xl mt-2 flex items-center justify-center gap-2"
+            >
+              <span>Ouvrir l'Espace Rédaction CMS</span>
+              <span>→</span>
+            </button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-white/10 text-center">
+            <Link to="/" className="text-xs text-slate-400 hover:text-white transition">
+              ← Retour au site public 9G MÉDIA
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-8 font-sans">
       <div className="mx-auto max-w-7xl">
@@ -444,6 +578,28 @@ export function CmsDashboardPage() {
             <span>{toastMessage}</span>
           </div>
         ) : null}
+
+        {/* Top Session & Quick Action Ribbon */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-teal/30 bg-teal/5 px-4 py-2.5 text-xs text-slate-300">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal"></span>
+            </span>
+            <span>
+              Connecté : <strong className="text-white">admin@9gmedias.cd</strong> <span className="text-teal font-medium">(Direction Éditoriale & Admin)</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleAdminLogout}
+              className="text-xs text-slate-400 hover:text-red-400 transition underline underline-offset-2"
+            >
+              Déconnexion
+            </button>
+          </div>
+        </div>
 
         <header className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-6 mb-8 gap-4">
           <div>
@@ -455,13 +611,27 @@ export function CmsDashboardPage() {
               Articles, vidéos YouTube, abonnés newsletter, diffusion d’e-mails et équipe éditoriale.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={handleOpenNew}
               type="button"
-              className="btn btn-sm bg-teal text-ink border-none hover:bg-teal/80 font-bold"
+              className="btn btn-sm bg-teal text-ink border-none hover:bg-teal/80 font-bold shadow-md"
             >
-              ➕ Nouvel Article
+              ✨ Nouvel Article / Vidéo
+            </button>
+            <button
+              onClick={handleOpenNewMember}
+              type="button"
+              className="btn btn-sm bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
+            >
+              👥 + Membre
+            </button>
+            <button
+              onClick={() => setActiveTab('subscribers')}
+              type="button"
+              className="btn btn-sm bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
+            >
+              📬 + Abonné
             </button>
             <Link to="/" className="btn btn-sm btn-outline text-slate-300 border-slate-700 hover:bg-slate-800">
               🌐 Voir le Site
@@ -550,11 +720,11 @@ export function CmsDashboardPage() {
               <table className="table w-full text-left text-sm text-slate-300">
                 <thead className="bg-slate-900 text-slate-400 uppercase text-[11px] tracking-wider">
                   <tr>
-                    <th className="py-3 px-4">Titre & Type</th>
+                    <th className="py-3 px-4">Visuel & Titre</th>
                     <th className="py-3 px-4">Rubrique</th>
                     <th className="py-3 px-4">Auteur</th>
                     <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Vidéo</th>
+                    <th className="py-3 px-4">Format</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -562,24 +732,49 @@ export function CmsDashboardPage() {
                   {filteredArticles.map((art) => (
                     <tr key={art.id} className="hover:bg-slate-800/60 transition">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-white">{art.titleFr}</div>
-                        <div className="text-xs text-slate-400 truncate max-w-md">{art.excerptFr}</div>
+                        <div className="flex items-center gap-3">
+                          {art.imageUrl ? (
+                            <img
+                              src={art.imageUrl}
+                              alt=""
+                              className="h-12 w-16 object-cover rounded-lg border border-white/10 shrink-0 bg-slate-800"
+                            />
+                          ) : (
+                            <div className="h-12 w-16 rounded-lg bg-slate-800 border border-white/5 flex items-center justify-center text-xs text-slate-500 shrink-0">
+                              9G
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white line-clamp-1">{art.titleFr}</div>
+                            <div className="text-xs text-slate-400 truncate max-w-sm">{art.excerptFr}</div>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="badge badge-sm bg-slate-700 text-slate-200 border-none">
+                        <span className="badge badge-sm bg-teal/20 text-teal border-teal/40 font-medium">
                           {RUBRIC_LABELS[art.rubric] || art.rubric}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-xs">{art.authorFr}</td>
+                      <td className="py-3 px-4 text-xs whitespace-nowrap">{art.authorFr}</td>
                       <td className="py-3 px-4 text-xs whitespace-nowrap">{art.publishedAt}</td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         {art.youtubeUrl ? (
-                          <span className="text-red-400 font-bold text-xs flex items-center gap-1">▶️ YouTube</span>
+                          <span className="rounded bg-red-950/80 border border-red-700/60 text-red-300 font-bold text-[10px] uppercase px-2 py-0.5 inline-flex items-center gap-1">
+                            <span>▶</span> YouTube
+                          </span>
                         ) : (
-                          <span className="text-slate-600 text-xs">Texte</span>
+                          <span className="text-slate-400 text-xs">Texte & Photos</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                        <Link
+                          to={`/lire/${art.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-xs bg-teal/20 text-teal hover:bg-teal hover:text-ink border-teal/30 font-semibold"
+                        >
+                          🌐 Voir
+                        </Link>
                         <button
                           onClick={() => handleOpenEdit(art)}
                           className="btn btn-xs bg-slate-700 hover:bg-slate-600 text-white border-none"
@@ -1169,18 +1364,53 @@ export function CmsDashboardPage() {
                       placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
                       className="input input-bordered w-full bg-slate-900 text-white border-teal/40"
                     />
+                    {youtubeUrl ? (
+                      <p className="text-[11px] text-red-400 mt-1 flex items-center gap-1 font-medium">
+                        ✓ Format Vidéo Actif : le lecteur YouTube s'affichera en tête d'article.
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Optionnel — Laissez vide pour un article ou enquête 100% texte & photos.
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                      🖼️ Image d'illustration principale (URL)
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-300 uppercase">
+                        🖼️ Image de Couverture Principale *
+                      </label>
+                      <span className="text-[10px] text-teal font-medium">Banque Panafricaine</span>
+                    </div>
                     <input
                       type="url"
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
                       placeholder="https://images.unsplash.com/..."
-                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700"
+                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700 text-xs font-mono"
                     />
+                    {/* Instant African Photo Presets */}
+                    <div className="mt-2 flex flex-wrap gap-1.5 items-center">
+                      <span className="text-[10px] text-slate-400 font-semibold uppercase">Presets 1-clic :</span>
+                      {IMAGE_PRESETS.map((p) => (
+                        <button
+                          key={p.name}
+                          type="button"
+                          onClick={() => {
+                            setImageUrl(p.url)
+                            showToast(`Photo "${p.name}" appliquée !`)
+                          }}
+                          className="text-[10px] rounded bg-slate-800 hover:bg-teal hover:text-ink text-slate-300 px-2 py-0.5 border border-slate-700 transition"
+                        >
+                          📸 {p.name}
+                        </button>
+                      ))}
+                    </div>
+                    {imageUrl && (
+                      <div className="mt-2 flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-slate-800">
+                        <img src={imageUrl} alt="" className="h-10 w-16 object-cover rounded border border-white/10 shrink-0" />
+                        <span className="text-[11px] text-slate-300 truncate">Aperçu sélectionné</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 

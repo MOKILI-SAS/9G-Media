@@ -47,14 +47,9 @@ export function Header() {
           {/* Logo Brand */}
           <Link to="/" className="flex shrink-0 items-center gap-2.5 group" onClick={() => setMobileOpen(false)}>
             <BrandLogo className="h-9 w-9 rounded-md sm:h-10 sm:w-10 transition-transform group-hover:scale-105" />
-            <div className="flex flex-col">
-              <span className="font-display text-[16px] font-extrabold tracking-[0.05em] sm:text-lg leading-none">
-                9G MÉDIA
-              </span>
-              <span className="text-[9px] uppercase tracking-[0.18em] text-teal font-medium mt-0.5">
-                Kinshasa · Panafricain
-              </span>
-            </div>
+            <span className="font-display text-[17px] font-extrabold tracking-[0.05em] sm:text-xl leading-none">
+              9G MÉDIA
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
