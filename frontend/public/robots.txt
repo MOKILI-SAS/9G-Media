@@ -1,0 +1,18 @@
+# Robots.txt pour 9G MÉDIA — Média Panafricain (MOKILI Framework)
+User-agent: *
+Allow: /
+Allow: /articles
+Allow: /recapitulatif
+Allow: /tasizomo
+Allow: /ntoki-ya-kongo
+Allow: /sujet-du-week-end
+Allow: /decouverte
+Allow: /portrait
+Allow: /plateau-des-jeunes
+Allow: /services
+Allow: /mission
+Allow: /contact
+Allow: /lire/*
+
+# Sitemaps
+Sitemap: https://nineg-media.netlify.app/sitemap.xml

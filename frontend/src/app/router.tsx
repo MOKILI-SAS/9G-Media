@@ -1,0 +1,45 @@
+import { createBrowserRouter } from 'react-router-dom'
+import { SiteLayout } from '../features/layout/SiteLayout'
+import { ArticleDetailPage } from '../pages/ArticleDetailPage'
+import { BookingConfirmationPage } from '../pages/BookingConfirmationPage'
+import { HomePage } from '../pages/HomePage'
+import { RubricPage } from '../pages/RubricPage'
+import { ScanPage } from '../pages/ScanPage'
+import { ServiceDetailPage } from '../pages/ServiceDetailPage'
+import { ServicesPage } from '../pages/ServicesPage'
+import { SearchPage } from '../pages/SearchPage'
+import { ContactPage, LegalPage, MissionPage, NotFoundPage, ParticiperPage, PrivacyPage } from '../pages/StaticPages'
+
+import { CmsDashboardPage } from '../pages/CmsDashboardPage'
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <SiteLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'recapitulatif', element: <RubricPage rubric="recap-semaine" /> },
+      { path: 'tasizomo', element: <RubricPage rubric="tasizomo" /> },
+      { path: 'ntoki-ya-kongo', element: <RubricPage rubric="ntoki-ya-kongo" /> },
+      { path: 'sujet-du-week-end', element: <RubricPage rubric="sujet-weekend" /> },
+      { path: 'decouverte', element: <RubricPage rubric="decouverte" /> },
+      { path: 'portrait', element: <RubricPage rubric="portrait" /> },
+      { path: 'plateau-des-jeunes', element: <RubricPage rubric="plateau-jeunes" /> },
+      { path: 'articles', element: <RubricPage rubric="articles" /> },
+      { path: 'recherche', element: <SearchPage /> },
+      { path: 'lire/:slug', element: <ArticleDetailPage /> },
+      { path: 'mission', element: <MissionPage /> },
+      { path: 'participer', element: <ParticiperPage /> },
+      { path: 'services', element: <ServicesPage /> },
+      { path: 'services/:slug', element: <ServiceDetailPage /> },
+      { path: 'contact', element: <ContactPage /> },
+      { path: 'booking/confirmation/:reference', element: <BookingConfirmationPage /> },
+      { path: 'studio/scan', element: <ScanPage /> },
+      { path: 'cms', element: <CmsDashboardPage /> },
+      { path: 'admin', element: <CmsDashboardPage /> },
+      { path: 'mentions-legales', element: <LegalPage /> },
+      { path: 'confidentialite', element: <PrivacyPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])

@@ -1,0 +1,309 @@
+{
+  "meta": {
+    "title": "9G MÉDIA — L’Afrique se raconte, la diaspora agit",
+    "description": "Média panafricain à Kinshasa. Information utile, visages réels, et des portes concrètes pour investir, participer ou faire rayonner votre projet."
+  },
+  "brand": {
+    "name": "9G MÉDIA",
+    "rights": "Tous droits réservés.",
+    "poweredBy": "Propulsé par MOKILI",
+    "address": "Siège : 24, Yongo, Birmanie, Kasavubu, Kinshasa – RDC",
+    "email": "contact@9gmedias.cd"
+  },
+  "nav": {
+    "home": "Accueil",
+    "recap": "Récapitulatif de la semaine",
+    "recapShort": "Récapitulatif",
+    "tasizomo": "Tasizomo",
+    "ntoki": "NTOKI YA KONGO",
+    "ntokiShort": "Ntoki ya Kongo",
+    "weekend": "Sujet du week-end",
+    "weekendShort": "Week-end",
+    "decouverte": "Découverte",
+    "portrait": "Portrait",
+    "plateau": "Plateau des jeunes",
+    "plateauShort": "Jeunes",
+    "articles": "Articles",
+    "services": "Services",
+    "mission": "Mission",
+    "participer": "Participer",
+    "contact": "Contact",
+    "start": "Voir les services",
+    "menu": "Ouvrir le menu",
+    "close": "Fermer",
+    "emissions": "Émissions"
+  },
+  "hero": {
+    "kicker": "Média panafricain · Kinshasa",
+    "title": "L’information d’abord. Les visages ensuite. L’Afrique se raconte ici.",
+    "subtitle": "9G MÉDIA diffuse ce qui compte : récapitulatif, Tasizomo, Ntoki ya Kongo, Plateau des jeunes. Les services viennent après — quand vous avez besoin d’une caméra, pas avant.",
+    "ctaPrimary": "Lire à la une",
+    "ctaSecondary": "Plateau des jeunes",
+    "proof": "Rédaction · Kinshasa",
+    "captionCity": "Kinshasa",
+    "captionStudio": "Studio",
+    "captionPortrait": "Visages",
+    "factShows": "8 émissions",
+    "factPlace": "Kasavubu",
+    "factNet": "Facebook · Instagram · TikTok",
+    "play": "Lecture",
+    "pause": "Pause",
+    "mute": "Son coupé",
+    "unmute": "Son",
+    "slides": {
+      "city": "Kinshasa — la ville et le récit",
+      "camera": "Caméra sur le terrain",
+      "studio": "Studio et plateau",
+      "youth": "Plateau des jeunes",
+      "faces": "Visages et portraits",
+      "street": "Rue, scènes, découverte"
+    }
+  },
+  "search": {
+    "label": "Rechercher",
+    "placeholder": "Un article, une émission, un service…",
+    "submit": "Chercher",
+    "min": "Tapez au moins 2 caractères.",
+    "empty": "Aucun résultat pour cette recherche.",
+    "article": "Article",
+    "allResults": "Tous les résultats pour",
+    "results": "Résultats",
+    "lead": "Articles et services 9G MÉDIA."
+  },
+  "trust": {
+    "title": "Un média, pas un bandeau",
+    "items": [
+      "Diffuser l’information utile depuis Kinshasa, pour le continent et la diaspora.",
+      "Mettre en avant le Plateau des jeunes et les visages du pays.",
+      "Ouvrir un plateau ou une couverture seulement quand le récit le demande.",
+      "Rester transparent : nous racontons, nous ne vendons pas de produits financiers."
+    ]
+  },
+  "stat": {
+    "value": "8 rendez-vous",
+    "label": "Une grille d’information : récapitulatif, talks, portraits, jeunes.",
+    "claim": "La diaspora ne manque pas d’envie — elle manque de faits utiles. 9G MÉDIA tient d’abord la rédaction, ensuite le Plateau des jeunes, enfin le formulaire.",
+    "cta": "Lire tous les articles"
+  },
+  "home": {
+    "programsTitle": "La grille",
+    "programsLead": "Huit portes d’information. Un seul média.",
+    "servicesTitle": "Services",
+    "servicesLead": "Quand l’information ne suffit plus : couverture, studio, formation. Chaque carte mène au formulaire.",
+    "allServices": "Tous les services",
+    "timelineTitle": "Réalisations",
+    "newsTitle": "À la une",
+    "newsLead": "L’information d’abord. Ce que la rédaction publie cette semaine.",
+    "allNews": "Lire tous les articles",
+    "readAllArticles": "Voir tout le flux",
+    "artistsKicker": "Relève",
+    "artistsTitle": "Plateau des jeunes",
+    "artistsLead": "Émission et masterclass. La porte d’entrée vers l’image, l’écriture, l’éthique de plateau.",
+    "howTitle": "Lire. Voir. Agir.",
+    "how": [
+      { "title": "Lire l’information", "text": "À la une, le récapitulatif, Ntoki ya Kongo, le week-end. Des faits, un angle." },
+      { "title": "Plateau des jeunes", "text": "Présentation, interview, éthique de plateau. La relève sous la lumière." },
+      { "title": "Booker un service", "text": "Couverture, plateau, formation — seulement si vous en avez besoin." }
+    ],
+    "finalTitle": "L’Afrique se raconte. Commencez par lire.",
+    "finalText": "Toute la rédaction est ouverte. Le Plateau des jeunes suit. Les services restent un cran plus loin."
+  },
+  "rubrics": {
+    "recap-semaine": {
+      "kicker": "Chaque semaine",
+      "title": "Récapitulatif de la semaine",
+      "lead": "Quinze minutes pour savoir ce qui ouvre une porte : investissement, culture, jeunes, deux Congo."
+    },
+    "tasizomo": {
+      "kicker": "Talk",
+      "title": "Tasizomo",
+      "lead": "La conversation franche. Argent, retour au pays, associés, ce que WhatsApp n’ose pas poser."
+    },
+    "ntoki-ya-kongo": {
+      "kicker": "Région",
+      "title": "Ntoki ya Kongo",
+      "lead": "Les nouvelles du Kongo : Kinshasa, Brazzaville, le fleuve, les langues, le commerce."
+    },
+    "sujet-weekend": {
+      "kicker": "Grand format",
+      "title": "Sujet du week-end",
+      "lead": "Un seul dossier, traité à fond. Pour ceux qui veulent comprendre avant d’agir."
+    },
+    "decouverte": {
+      "kicker": "Terrain",
+      "title": "Découverte",
+      "lead": "Lieux, métiers, scènes. L’Afrique qui crée, à pied d’immeuble."
+    },
+    "portrait": {
+      "kicker": "Visages",
+      "title": "Portrait",
+      "lead": "Un parcours, des faits, une voix. Le format qui voyage avec la diaspora."
+    },
+    "plateau-jeunes": {
+      "kicker": "Relève",
+      "title": "Plateau des jeunes",
+      "lead": "Émission et masterclass. La porte d’entrée vers l’image, l’écriture, l’éthique de plateau."
+    },
+    "articles": {
+      "kicker": "Écrits",
+      "title": "Articles",
+      "lead": "Analyses, reportages, mémoires d’événements. Le socle écrit de 9G MÉDIA."
+    }
+  },
+  "services": {
+    "kicker": "Hub",
+    "title": "Services & programmes",
+    "lead": "Chaque offre a une utilité claire. Le lien direct ouvre le formulaire de réservation.",
+    "directLink": "Lien direct",
+    "active": "Ouvert",
+    "soon": "Bientôt",
+    "empty": "Aucun service pour le moment.",
+    "forWho": "Pour qui",
+    "outcomes": "Ce que vous repartez avec",
+    "formTitle": "Booker ce service",
+    "formLead": "Décrivez votre besoin. Nous revenons avec un créneau ou un brief — pas un discours."
+  },
+  "news": {
+    "kicker": "Rédaction",
+    "title": "Articles",
+    "lead": "Tout le flux publié, toutes rubriques confondues.",
+    "all": "Tout",
+    "story": "Récit",
+    "breaking": "À la une",
+    "published": "Publié le",
+    "empty": "Rien dans cette rubrique pour l’instant.",
+    "bannerCta": "Lire",
+    "share": "Partager cet article",
+    "author": "Par"
+  },
+  "mission": {
+    "kicker": "Maison",
+    "title": "Mission, vision, réalisations",
+    "visionTitle": "Vision",
+    "vision": "Un média panafricain, ancré à Kinshasa, que la diaspora ouvre le dimanche pour décider — pas seulement pour se sentir concernée. Informer, relier, faire agir.",
+    "missionTitle": "Mission",
+    "points": [
+      "Raconter l’Afrique depuis l’Afrique, dans un français clair, avec des langues du pays quand le sujet l’exige.",
+      "Relier diaspora et continent : mêmes faits, mêmes visages, des portes d’entrée concrètes.",
+      "Inciter à investir chez soi sans vendre de produit financier : de l’information, des introductions, de la lumière.",
+      "Former la relève au Plateau des jeunes, et documenter ce qui se construit réellement à Kinshasa et au-delà."
+    ]
+  },
+  "participer": {
+    "kicker": "Agir",
+    "title": "Comment investir, comment participer",
+    "lead": "Quatre chemins. Choisissez le vôtre ; le formulaire fait le reste.",
+    "paths": [
+      { "title": "Booker un service", "text": "Couverture, studio, portrait, partenariat, formation.", "to": "/services" },
+      { "title": "Rejoindre le Plateau des jeunes", "text": "Masterclass et passage antenne pour les 16–30 ans.", "to": "/services/formation-jeunes" },
+      { "title": "Relais diaspora", "text": "Faire arriver votre appel de Paris, Bruxelles ou Montréal jusqu’à Kinshasa.", "to": "/services/relais-diaspora" },
+      { "title": "Écrire à la rédaction", "text": "Un sujet, un invité, une correction. Nous lisons.", "to": "/contact" }
+    ]
+  },
+  "realizations": {
+    "items": [
+      {
+        "date": "Kinshasa",
+        "title": "Rédaction 9G MÉDIA",
+        "place": "Kasavubu",
+        "text": "Une maison d’information : émissions, portraits, relève. L’Afrique se raconte d’ici."
+      },
+      {
+        "date": "Grille",
+        "title": "Huit rendez-vous",
+        "place": "Antenne et réseaux",
+        "text": "Récapitulatif, Tasizomo, Ntoki ya Kongo, Sujet du week-end, Découverte, Portrait, Plateau des jeunes, Articles."
+      },
+      {
+        "date": "Août 2026",
+        "title": "Plateau des jeunes",
+        "place": "Studio Kasavubu",
+        "text": "Masterclass et passage antenne : la relève passe derrière la caméra."
+      }
+    ]
+  },
+  "contact": {
+    "kicker": "Écrire",
+    "title": "Contact",
+    "lead": "Rédaction, partenariats, plateau. Un formulaire, les réseaux. L’adresse est au pied de page."
+  },
+  "booking": {
+    "title": "Demande enregistrée",
+    "lead": "Gardez cette référence. Le QR sert au plateau et à votre suivi.",
+    "reference": "Référence",
+    "service": "Service",
+    "when": "Date",
+    "qr": "Présentez ce code à l’accueil du studio ou scannez-le pour rouvrir ce dossier.",
+    "agenda": "Un membre de 9G vous écrit sous 48 heures ouvrées avec un créneau ou un brief.",
+    "back": "Retour au Hub",
+    "notFound": "Dossier introuvable. Vérifiez la référence."
+  },
+  "scan": {
+    "title": "Scanner un dossier",
+    "lead": "Caméra : visez le QR d’une confirmation de booking.",
+    "start": "Démarrer la caméra",
+    "stop": "Arrêter",
+    "hint": "Autorisez la caméra. Le code ouvre le dossier public (nom, service, référence)."
+  },
+  "form": {
+    "fullName": "Nom complet",
+    "email": "E-mail",
+    "phone": "Téléphone (optionnel)",
+    "country": "Pays de résidence",
+    "profile": "Vous êtes",
+    "sector": "Secteur ou émission visée",
+    "message": "Votre besoin (20 caractères min.)",
+    "subject": "Objet",
+    "submit": "Envoyer ma demande",
+    "sending": "Envoi…",
+    "required": "Ce champ est obligatoire.",
+    "emailInvalid": "E-mail invalide.",
+    "phoneInvalid": "Numéro invalide.",
+    "messageMin": "Ajoutez un peu de contexte (20 caractères).",
+    "consent": "J’accepte que 9G MÉDIA utilise ces informations pour traiter ma demande.",
+    "consentRequired": "Le consentement est nécessaire.",
+    "newsletterConsent": "J’accepte de recevoir la newsletter 9G MÉDIA. Désinscription à tout moment. Voir la",
+    "newsletterSubmit": "S’abonner",
+    "newsletterOk": "Bienvenue. Le prochain récapitulatif arrive dans votre boîte.",
+    "newsletterExists": "Cet e-mail est déjà abonné.",
+    "contactOk": "Message reçu. Merci.",
+    "errorSummary": "Vérifiez les champs indiqués.",
+    "network": "Réseau indisponible. Réessayez.",
+    "duplicate": "Une demande pour ce service a déjà été envoyée avec cet e-mail (24 h).",
+    "profiles": {
+      "diaspora": "Diaspora",
+      "entreprise": "Entreprise",
+      "institution": "Institution",
+      "createur": "Créateur / créatrice",
+      "partenaire": "Partenaire",
+      "media": "Média"
+    }
+  },
+  "footer": {
+    "nav": "Maison",
+    "contact": "Contact",
+    "newsletter": "Newsletter",
+    "newsletterLead": "Le récapitulatif et les portes d’entrée, une fois par semaine.",
+    "disclaimer": "9G MÉDIA informe et met en lumière. Nous ne commercialisons pas de produits financiers.",
+    "social": "Réseaux"
+  },
+  "legal": {
+    "title": "Mentions légales",
+    "body": "9G MÉDIA — média audiovisuel basé à Kinshasa, RDC. Siège : 24, Yongo, Birmanie, Kasavubu, Kinshasa. Contact : contact@9gmedias.cd. Le site est propulsé par MOKILI (mokili.io). Les contenus publiés (textes, images, vidéos) restent la propriété de 9G MÉDIA sauf mention contraire. Toute reproduction nécessite une autorisation écrite."
+  },
+  "privacy": {
+    "title": "Confidentialité",
+    "body": "Nous collectons uniquement ce que vous saisissez : formulaires de booking, contact, newsletter. Finalité : répondre, planifier un service, envoyer le récapitulatif si vous y consentez. Pas de revente de fichiers. Durée : le temps du suivi, puis archivage limité. Pour une suppression, écrivez à contact@9gmedias.cd. Hébergement et couche digitale : MOKILI."
+  },
+  "common": {
+    "loading": "Chargement…",
+    "error": "Impossible de charger. Réessayez.",
+    "retry": "Réessayer",
+    "read": "Lire",
+    "notFound": "Page introuvable."
+  },
+  "notFound": {
+    "title": "Cette page n’existe pas",
+    "lead": "Retour à l’accueil ou au Hub services."
+  }
+}

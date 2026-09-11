@@ -1,0 +1,310 @@
+{
+  "meta": {
+    "title": "9G MÉDIA — Africa tells its story, the diaspora acts",
+    "description": "Pan-African media in Kinshasa. Useful news, real faces, and clear doors to invest, take part or put your project on air."
+  },
+  "brand": {
+    "name": "9G MÉDIA",
+    "rights": "All rights reserved.",
+    "poweredBy": "Powered by MOKILI",
+    "address": "HQ: 24 Yongo, Birmanie, Kasavubu, Kinshasa – DRC",
+    "email": "contact@9gmedias.cd"
+  },
+  "nav": {
+    "home": "Home",
+    "recap": "Weekly recap",
+    "recapShort": "Recap",
+    "tasizomo": "Tasizomo",
+    "ntoki": "NTOKI YA KONGO",
+    "ntokiShort": "Ntoki ya Kongo",
+    "weekend": "Weekend subject",
+    "weekendShort": "Weekend",
+    "decouverte": "Discovery",
+    "portrait": "Portrait",
+    "plateau": "Youth studio",
+    "plateauShort": "Youth",
+    "articles": "Articles",
+    "services": "Services",
+    "mission": "Mission",
+    "participer": "Take part",
+    "contact": "Contact",
+    "start": "See services",
+    "menu": "Open menu",
+    "close": "Close",
+    "emissions": "Shows"
+  },
+  "hero": {
+    "kicker": "Pan-African media · Kinshasa",
+    "title": "Information first. Faces next. Africa tells its story here.",
+    "subtitle": "9G MÉDIA publishes what matters: weekly recap, Tasizomo, Ntoki ya Kongo, Plateau des jeunes. Services come after — when you need a camera, not before.",
+    "ctaPrimary": "Read the front page",
+    "ctaSecondary": "Plateau des jeunes",
+    "proof": "Newsroom · Kinshasa",
+    "captionCity": "Kinshasa",
+    "captionStudio": "Studio",
+    "captionPortrait": "Faces",
+    "factShows": "8 shows",
+    "factPlace": "Kasavubu",
+    "factNet": "Facebook · Instagram · TikTok",
+    "play": "Play",
+    "pause": "Pause",
+    "mute": "Muted",
+    "unmute": "Sound",
+    "slides": {
+      "city": "Kinshasa — the city and the story",
+      "camera": "Camera on the ground",
+      "studio": "Studio and set",
+      "youth": "Plateau des jeunes",
+      "faces": "Faces and portraits",
+      "street": "Street, scenes, discovery"
+    }
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "An article, a show, a service…",
+    "submit": "Search",
+    "min": "Type at least 2 characters.",
+    "empty": "No results for this search.",
+    "article": "Article",
+    "allResults": "All results for",
+    "results": "Results",
+    "lead": "9G MÉDIA articles and services."
+  },
+  "trust": {
+    "title": "A newsroom, not a banner",
+    "items": [
+      "Publish useful information from Kinshasa, for the continent and the diaspora.",
+      "Put Plateau des jeunes and real faces under the lights.",
+      "Open a studio or a crew only when the story needs it.",
+      "Stay transparent: we tell stories; we don’t sell financial products."
+    ]
+  },
+  "stat": {
+    "value": "8 appointments",
+    "label": "One information grid: recap, talks, portraits, youth.",
+    "claim": "The diaspora is not short of will — it is short of useful facts. 9G MÉDIA holds the newsroom first, then Plateau des jeunes, then the form.",
+    "cta": "Read all articles"
+  },
+  "home": {
+    "programsTitle": "The grid",
+    "programsLead": "Eight information doors. One newsroom.",
+    "servicesTitle": "Services",
+    "servicesLead": "When reading is not enough: coverage, studio, training. Each card leads to the form.",
+    "allServices": "All services",
+    "timelineTitle": "Track record",
+    "newsTitle": "Front page",
+    "newsLead": "Information first. What the newsroom published this week.",
+    "allNews": "Read all articles",
+    "readAllArticles": "See the full feed",
+    "artistsKicker": "Next generation",
+    "artistsTitle": "Plateau des jeunes",
+    "artistsLead": "Show and masterclass. The doorway to image, writing, and studio ethics.",
+    "howTitle": "Read. See. Act.",
+    "how": [
+      { "title": "Read the news", "text": "Front page, weekly recap, Ntoki ya Kongo, the weekend file. Facts, one angle." },
+      { "title": "Plateau des jeunes", "text": "Presentation, interview, studio ethics. The next generation under the lights." },
+      { "title": "Book a service", "text": "Coverage, studio, training — only if you need it." }
+    ],
+    "finalTitle": "Africa tells its story. Start by reading.",
+    "finalText": "The whole newsroom is open. Plateau des jeunes follows. Services stay one step further."
+  },
+  "rubrics": {
+    "recap-semaine": {
+      "kicker": "Every week",
+      "title": "Weekly recap",
+      "lead": "Fifteen minutes on what opens a door: investment, culture, youth, both Congos."
+    },
+    "tasizomo": {
+      "kicker": "Talk",
+      "title": "Tasizomo",
+      "lead": "The frank conversation. Money, going home, partners — what WhatsApp will not ask."
+    },
+    "ntoki-ya-kongo": {
+      "kicker": "Region",
+      "title": "Ntoki ya Kongo",
+      "lead": "News of Kongo: Kinshasa, Brazzaville, the river, languages, trade."
+    },
+    "sujet-weekend": {
+      "kicker": "Longform",
+      "title": "Weekend subject",
+      "lead": "One file, treated in depth. For people who want to understand before they act."
+    },
+    "decouverte": {
+      "kicker": "Field",
+      "title": "Discovery",
+      "lead": "Places, crafts, scenes. Africa creating, a block away."
+    },
+    "portrait": {
+      "kicker": "Faces",
+      "title": "Portrait",
+      "lead": "A path, facts, a voice. The format that travels with the diaspora."
+    },
+    "plateau-jeunes": {
+      "kicker": "Next voices",
+      "title": "Youth studio",
+      "lead": "Show and masterclass. The doorway into picture, writing, studio ethics."
+    },
+    "articles": {
+      "kicker": "Writing",
+      "title": "Articles",
+      "lead": "Analysis, features, event memory. The written core of 9G MÉDIA."
+    }
+  },
+  "services": {
+    "kicker": "Hub",
+    "title": "Services & programmes",
+    "lead": "Each offer has a clear use. The direct link opens the booking form.",
+    "directLink": "Direct link",
+    "active": "Open",
+    "soon": "Soon",
+    "empty": "No services yet.",
+    "forWho": "Who it is for",
+    "outcomes": "What you leave with",
+    "formTitle": "Book this service",
+    "formLead": "Describe the need. We come back with a slot or a brief — not a speech."
+  },
+  "news": {
+    "kicker": "Newsroom",
+    "title": "Articles",
+    "lead": "The full published stream, every rubric.",
+    "all": "All",
+    "story": "Story",
+    "breaking": "Breaking",
+    "published": "Published",
+    "empty": "Nothing in this rubric yet.",
+    "bannerCta": "Read",
+    "share": "Share this story",
+    "author": "By"
+  },
+  "mission": {
+    "kicker": "House",
+    "title": "Mission, vision, track record",
+    "visionTitle": "Vision",
+    "vision": "A pan-African newsroom, rooted in Kinshasa, that the diaspora opens on Sunday in order to decide — not only to feel concerned. Inform, connect, move people to act.",
+    "missionTitle": "Mission",
+    "points": [
+      "Tell Africa from Africa, in clear French, with home languages when the story needs them.",
+      "Link diaspora and continent: same facts, same faces, concrete entry points.",
+      "Invite people to invest at home without selling a financial product: information, introductions, light.",
+      "Train the next voices at the youth studio, and document what is actually being built in Kinshasa and beyond."
+    ]
+  },
+  "participer": {
+    "kicker": "Act",
+    "title": "How to invest, how to take part",
+    "lead": "Four paths. Pick yours; the form does the rest.",
+    "paths": [
+      { "title": "Book a service", "text": "Coverage, studio, portrait, partnership, training.", "to": "/services" },
+      { "title": "Join the youth studio", "text": "Masterclass and on-air slot for ages 16–30.", "to": "/services/formation-jeunes" },
+      { "title": "Diaspora relay", "text": "Get your call from Paris, Brussels or Montreal through to Kinshasa.", "to": "/services/relais-diaspora" },
+      { "title": "Write to the newsroom", "text": "A story, a guest, a correction. We read.", "to": "/contact" }
+    ]
+  },
+  "realizations": {
+    "items": [
+      {
+        "date": "Kinshasa",
+        "title": "9G MÉDIA newsroom",
+        "place": "Kasavubu",
+        "text": "A house of information: shows, portraits, the next voices. Africa is told from here."
+      },
+      {
+        "date": "The grid",
+        "title": "Eight appointments",
+        "place": "On air and social",
+        "text": "Recap, Tasizomo, Ntoki ya Kongo, Weekend subject, Discovery, Portrait, Youth studio, Articles."
+      },
+      {
+        "date": "August 2026",
+        "title": "Youth studio",
+        "place": "Kasavubu set",
+        "text": "Masterclass and an on-air slot: the next voices step behind the camera."
+      }
+    ]
+  },
+  "contact": {
+    "kicker": "Write",
+    "title": "Contact",
+    "lead": "Newsroom, partnerships, studio. A form and the networks. The address is in the footer.",
+    "address": "24 Yongo, Birmanie, Kasavubu, Kinshasa – DRC"
+  },
+  "booking": {
+    "title": "Request logged",
+    "lead": "Keep this reference. The QR is for the studio desk and your follow-up.",
+    "reference": "Reference",
+    "service": "Service",
+    "when": "Date",
+    "qr": "Show this code at studio reception or scan it to reopen this file.",
+    "agenda": "Someone from 9G writes within two working days with a slot or a brief.",
+    "back": "Back to the Hub",
+    "notFound": "File not found. Check the reference."
+  },
+  "scan": {
+    "title": "Scan a file",
+    "lead": "Camera: aim at a booking confirmation QR.",
+    "start": "Start camera",
+    "stop": "Stop",
+    "hint": "Allow the camera. The code opens the public file (name, service, reference)."
+  },
+  "form": {
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "country": "Country of residence",
+    "profile": "You are",
+    "sector": "Sector or show",
+    "message": "Your need (20 characters min.)",
+    "subject": "Subject",
+    "submit": "Send my request",
+    "sending": "Sending…",
+    "required": "This field is required.",
+    "emailInvalid": "Invalid email.",
+    "phoneInvalid": "Invalid number.",
+    "messageMin": "Add a little context (20 characters).",
+    "consent": "I agree that 9G MÉDIA may use this information to handle my request.",
+    "consentRequired": "Consent is required.",
+    "newsletterConsent": "I agree to receive the 9G MÉDIA newsletter. Unsubscribe anytime. See the",
+    "newsletterSubmit": "Subscribe",
+    "newsletterOk": "Welcome. The next recap will reach your inbox.",
+    "newsletterExists": "This email is already subscribed.",
+    "contactOk": "Message received. Thank you.",
+    "errorSummary": "Please check the highlighted fields.",
+    "network": "Network unavailable. Try again.",
+    "duplicate": "A request for this service was already sent with this email (24 h).",
+    "profiles": {
+      "diaspora": "Diaspora",
+      "entreprise": "Company",
+      "institution": "Institution",
+      "createur": "Creator",
+      "partenaire": "Partner",
+      "media": "Media"
+    }
+  },
+  "footer": {
+    "nav": "House",
+    "contact": "Contact",
+    "newsletter": "Newsletter",
+    "newsletterLead": "The recap and the entry points, once a week.",
+    "disclaimer": "9G MÉDIA informs and puts work in the light. We do not sell financial products.",
+    "social": "Networks"
+  },
+  "legal": {
+    "title": "Legal notice",
+    "body": "9G MÉDIA — audiovisual media based in Kinshasa, DRC. HQ: 24 Yongo, Birmanie, Kasavubu, Kinshasa. Contact: contact@9gmedias.cd. The site is powered by MOKILI (mokili.io). Published content (text, images, video) remains 9G MÉDIA property unless stated otherwise. Reproduction requires written permission."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "body": "We collect only what you type: booking, contact, newsletter forms. Purpose: reply, schedule a service, send the recap if you consent. No file resale. Retention: follow-up time, then limited archive. To delete, write to contact@9gmedias.cd. Hosting and digital layer: MOKILI."
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Could not load. Try again.",
+    "retry": "Retry",
+    "read": "Read",
+    "notFound": "Page not found."
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "lead": "Back home or to the Services hub."
+  }
+}
