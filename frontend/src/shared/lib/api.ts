@@ -72,8 +72,12 @@ function makeReference(date = new Date()): string {
 
 export async function fetchServices(): Promise<ServiceDto[]> {
   if (useStaticApi) return listServices(lang())
-  const { data } = await api.get<{ data: ServiceDto[] }>('/services')
-  return data.data
+  try {
+    const { data } = await api.get<{ data: ServiceDto[] }>('/services')
+    return data.data
+  } catch {
+    return listServices(lang())
+  }
 }
 
 export async function fetchService(slug: string): Promise<ServiceDto> {
@@ -82,14 +86,24 @@ export async function fetchService(slug: string): Promise<ServiceDto> {
     if (!row) throw new ApiStatusError(404, 'Service introuvable')
     return row
   }
-  const { data } = await api.get<{ data: ServiceDto }>(`/services/${slug}`)
-  return data.data
+  try {
+    const { data } = await api.get<{ data: ServiceDto }>(`/services/${slug}`)
+    return data.data
+  } catch {
+    const row = getService(slug, lang())
+    if (!row) throw new ApiStatusError(404, 'Service introuvable')
+    return row
+  }
 }
 
 export async function fetchNews(params?: { type?: 'story' | 'breaking'; rubric?: string }): Promise<NewsDto[]> {
   if (useStaticApi) return listNews(lang(), params)
-  const { data } = await api.get<{ data: NewsDto[] }>('/news', { params })
-  return data.data
+  try {
+    const { data } = await api.get<{ data: NewsDto[] }>('/news', { params })
+    return data.data
+  } catch {
+    return listNews(lang(), params)
+  }
 }
 
 export async function fetchNewsItem(slug: string): Promise<NewsDto> {
@@ -98,8 +112,14 @@ export async function fetchNewsItem(slug: string): Promise<NewsDto> {
     if (!row) throw new ApiStatusError(404, 'Article introuvable')
     return row
   }
-  const { data } = await api.get<{ data: NewsDto }>(`/news/${slug}`)
-  return data.data
+  try {
+    const { data } = await api.get<{ data: NewsDto }>(`/news/${slug}`)
+    return data.data
+  } catch {
+    const row = getNews(slug, lang())
+    if (!row) throw new ApiStatusError(404, 'Article introuvable')
+    return row
+  }
 }
 
 export async function createBooking(payload: Record<string, unknown>): Promise<BookingCreated> {

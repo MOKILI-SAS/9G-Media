@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { HEADER_NAV, SITE } from '../../shared/config/site'
+import { HEADER_NAV } from '../../shared/config/site'
 import { cn } from '../../shared/lib/cn'
 import { useUiStore } from '../../shared/lib/uiStore'
 import { BrandLogo } from '../../shared/ui/BrandLogo'
@@ -26,18 +26,7 @@ export function Header() {
       <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center gap-3 px-4 sm:px-6">
         <Link to="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMobileOpen(false)}>
           <BrandLogo className="h-9 w-9 rounded-md sm:h-10 sm:w-10" />
-          <div className="flex flex-col">
-            <span className="font-display text-[15px] font-bold tracking-[0.04em] sm:text-base leading-none">9G MÉDIA</span>
-            <a
-              href={SITE.mokili}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-[10px] text-teal hover:underline leading-tight mt-0.5"
-            >
-              Propulsé par MOKILI
-            </a>
-          </div>
+          <span className="font-display text-[15px] font-bold tracking-[0.04em] sm:text-base leading-none">9G MÉDIA</span>
         </Link>
 
         <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex" aria-label="Principal">
@@ -49,15 +38,6 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
-          {/* CMS Admin direct button */}
-          <Link
-            to="/cms"
-            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold bg-teal/20 text-teal hover:bg-teal hover:text-ink px-2.5 py-1 rounded transition border border-teal/40"
-            title="Espace Administrateur CMS & Analytique"
-          >
-            <span>⚙️ CMS Admin</span>
-          </Link>
-
           <div className="flex items-center text-[11px] font-semibold tracking-wider" role="group" aria-label="Language">
             <button
               type="button"
@@ -103,9 +83,6 @@ export function Header() {
                 {t(item.navKey)}
               </NavLink>
             ))}
-            <NavLink to="/cms" onClick={() => setMobileOpen(false)} className="py-3 text-sm font-bold text-teal">
-              ⚙️ CMS & Dashboard Administrateur
-            </NavLink>
             <NavLink to="/mission" onClick={() => setMobileOpen(false)} className="py-3 text-sm text-white/80">
               {t('nav.mission')}
             </NavLink>

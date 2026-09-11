@@ -19,7 +19,8 @@
     "ntokiShort": "Ntoki ya Kongo",
     "weekend": "Sujet du week-end",
     "weekendShort": "Week-end",
-    "decouverte": "Découverte",
+    "decouverte": "Documentaire",
+    "documentaire": "Documentaire",
     "portrait": "Portrait",
     "plateau": "Plateau des jeunes",
     "plateauShort": "Jeunes",
@@ -52,10 +53,14 @@
     "mute": "Son coupé",
     "unmute": "Son",
     "slides": {
+      "info": "Actualité Panafricaine — L'information rigoureuse et vérifiée",
+      "culture": "Culture & Arts — La créativité et le patrimoine d’Afrique",
+      "tourism": "Tourisme & Territoires — Les merveilles et paysages du continent",
+      "river": "Kinshasa & Fleuve Congo — Au cœur du bassin du Congo",
+      "studio": "Plateau 9G MÉDIA — Les débats et émissions en direct",
+      "youth": "Relève Africaine — Les talents et bâtisseurs de demain",
       "city": "Kinshasa — la ville et le récit",
       "camera": "Caméra sur le terrain",
-      "studio": "Studio et plateau",
-      "youth": "Plateau des jeunes",
       "faces": "Visages et portraits",
       "street": "Rue, scènes, découverte"
     }
@@ -131,9 +136,14 @@
       "lead": "Un seul dossier, traité à fond. Pour ceux qui veulent comprendre avant d’agir."
     },
     "decouverte": {
-      "kicker": "Terrain",
-      "title": "Découverte",
-      "lead": "Lieux, métiers, scènes. L’Afrique qui crée, à pied d’immeuble."
+      "kicker": "Grand format",
+      "title": "Documentaire",
+      "lead": "Lieux, récits, scènes et immersions. L’Afrique racontée en profondeur à travers ses réalités et sa culture."
+    },
+    "documentaire": {
+      "kicker": "Grand format",
+      "title": "Documentaire",
+      "lead": "Lieux, récits, scènes et immersions. L’Afrique racontée en profondeur à travers ses réalités et sa culture."
     },
     "portrait": {
       "kicker": "Visages",

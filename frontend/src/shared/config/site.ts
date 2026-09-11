@@ -3,7 +3,8 @@ export const RUBRICS = [
   { slug: 'tasizomo', path: '/tasizomo', navKey: 'nav.tasizomo', shortKey: 'nav.tasizomo' },
   { slug: 'ntoki-ya-kongo', path: '/ntoki-ya-kongo', navKey: 'nav.ntoki', shortKey: 'nav.ntokiShort' },
   { slug: 'sujet-weekend', path: '/sujet-du-week-end', navKey: 'nav.weekend', shortKey: 'nav.weekendShort' },
-  { slug: 'decouverte', path: '/decouverte', navKey: 'nav.decouverte', shortKey: 'nav.decouverte' },
+  { slug: 'documentaire', path: '/documentaire', navKey: 'nav.documentaire', shortKey: 'nav.documentaire' },
+  { slug: 'decouverte', path: '/decouverte', navKey: 'nav.documentaire', shortKey: 'nav.documentaire' },
   { slug: 'portrait', path: '/portrait', navKey: 'nav.portrait', shortKey: 'nav.portrait' },
   { slug: 'plateau-jeunes', path: '/plateau-des-jeunes', navKey: 'nav.plateau', shortKey: 'nav.plateauShort' },
   { slug: 'articles', path: '/articles', navKey: 'nav.articles', shortKey: 'nav.articles' },
@@ -11,16 +12,15 @@ export const RUBRICS = [
 
 export type RubricSlug = (typeof RUBRICS)[number]['slug']
 
-/** Barre principale : Accueil, Articles, Équipe, Services... */
+/** Barre principale : Accueil, Articles, Émissions, Documentaire, Portrait, Services, Équipe */
 export const HEADER_NAV = [
   { path: '/', navKey: 'nav.home', end: true },
   { path: '/articles', navKey: 'nav.articles' },
-  { path: '/tasizomo', navKey: 'nav.tasizomo' },
-  { path: '/ntoki-ya-kongo', navKey: 'nav.ntokiShort' },
-  { path: '/decouverte', navKey: 'nav.decouverte' },
+  { path: '/emissions', navKey: 'nav.emissions' },
+  { path: '/documentaire', navKey: 'nav.documentaire' },
   { path: '/portrait', navKey: 'nav.portrait' },
-  { path: '/equipe', navKey: 'nav.equipe' },
   { path: '/services', navKey: 'nav.services' },
+  { path: '/equipe', navKey: 'nav.equipe' },
 ] as const
 
 export const SOCIAL = [

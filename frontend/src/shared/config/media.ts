@@ -1,34 +1,51 @@
 export const EDITORIAL_PHOTOS = {
-  teal: 'https://images.unsplash.com/photo-1577948003101-3c0b8400c0a6?auto=format&fit=crop&w=1600&q=80', // African media studio / journalist
-  forest: 'https://images.unsplash.com/photo-1523805009345-7448845a9b73?auto=format&fit=crop&w=1800&q=80', // Kinshasa city / African street
-  gold: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=1600&q=80', // African youth entrepreneur / portrait
-  river: 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1600&q=80', // Congo river / nature
-  earth: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=80', // African community / diaspora
-  sand: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1600&q=80', // Cultural art / Ntoki ya Kongo
-  ink: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1600&q=80', // African woman leader / portrait
-  camera: 'https://images.unsplash.com/photo-1492693422561-0c7769892fe5?auto=format&fit=crop&w=1800&q=80', // Broadcast camera in studio
-  studio: 'https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?auto=format&fit=crop&w=1600&q=80', // Professional TV set / podcast
-  youth: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=80', // African youth talent / Plateau des jeunes
+  // Information Panafricaine & Journalisme
+  info: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1920&q=85', // Régie info & journalisme africain
+  camera: 'https://images.unsplash.com/photo-1492693422561-0c7769892fe5?auto=format&fit=crop&w=1920&q=85', // Caméra broadcast en direct
+  studio: 'https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?auto=format&fit=crop&w=1920&q=85', // Plateau d'enregistrement 9G MÉDIA
+
+  // Culture & Arts Africains
+  culture: 'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1920&q=85', // Fête culturelle et éclat traditionnel
+  art: 'https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&w=1920&q=85', // Masque & sculpture d'art africain contemporain
+  sand: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1920&q=85', // Textile et artisanat traditionnel
+  music: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1920&q=85', // Musique et rumba live
+
+  // Tourisme & Paysages Grandioses d'Afrique
+  tourism: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=85', // Savane et trésors naturels africains
+  river: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=85', // Fleuve Congo au crépuscule
+  city: 'https://images.unsplash.com/photo-1523805009345-7448845a9b73?auto=format&fit=crop&w=1920&q=85', // Kinshasa et vie urbaine africaine
+
+  // Visages, Portraits & Relève
+  youth: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=1920&q=85', // Jeune entrepreneur et créateur africain
+  portrait: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1920&q=85', // Leader féminine et voix africaine
+  community: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1920&q=85', // Communauté et diaspora unie
+
+  // Legacy tone aliases
+  teal: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1920&q=85',
+  forest: 'https://images.unsplash.com/photo-1523805009345-7448845a9b73?auto=format&fit=crop&w=1920&q=85',
+  gold: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=1920&q=85',
+  earth: 'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1920&q=85',
+  ink: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1920&q=85',
 } as const
 
 export const HERO_PHOTOS = {
-  main: EDITORIAL_PHOTOS.forest,
+  main: EDITORIAL_PHOTOS.info,
   studio: EDITORIAL_PHOTOS.studio,
-  portrait: EDITORIAL_PHOTOS.ink,
+  portrait: EDITORIAL_PHOTOS.portrait,
 } as const
 
 export const HERO_SLIDES = [
-  { src: EDITORIAL_PHOTOS.forest, captionKey: 'hero.slides.city' },
-  { src: EDITORIAL_PHOTOS.camera, captionKey: 'hero.slides.camera' },
+  { src: EDITORIAL_PHOTOS.info, captionKey: 'hero.slides.info' },
+  { src: EDITORIAL_PHOTOS.culture, captionKey: 'hero.slides.culture' },
+  { src: EDITORIAL_PHOTOS.tourism, captionKey: 'hero.slides.tourism' },
+  { src: EDITORIAL_PHOTOS.river, captionKey: 'hero.slides.river' },
   { src: EDITORIAL_PHOTOS.studio, captionKey: 'hero.slides.studio' },
   { src: EDITORIAL_PHOTOS.youth, captionKey: 'hero.slides.youth' },
-  { src: EDITORIAL_PHOTOS.ink, captionKey: 'hero.slides.faces' },
-  { src: EDITORIAL_PHOTOS.sand, captionKey: 'hero.slides.street' },
 ] as const
 
 export function photoForTone(tone?: string): string {
   if (tone && tone in EDITORIAL_PHOTOS) {
     return EDITORIAL_PHOTOS[tone as keyof typeof EDITORIAL_PHOTOS]
   }
-  return EDITORIAL_PHOTOS.teal
+  return EDITORIAL_PHOTOS.info
 }

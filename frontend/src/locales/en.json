@@ -19,7 +19,8 @@
     "ntokiShort": "Ntoki ya Kongo",
     "weekend": "Weekend subject",
     "weekendShort": "Weekend",
-    "decouverte": "Discovery",
+    "decouverte": "Documentary",
+    "documentaire": "Documentary",
     "portrait": "Portrait",
     "plateau": "Youth studio",
     "plateauShort": "Youth",
@@ -52,10 +53,14 @@
     "mute": "Muted",
     "unmute": "Sound",
     "slides": {
+      "info": "Pan-African News — Rigorous, verified journalism",
+      "culture": "Culture & Arts — Africa's heritage and vibrant creativity",
+      "tourism": "Tourism & Lands — Majestic wonders and landscapes of Africa",
+      "river": "Kinshasa & Congo River — At the heart of the Congo Basin",
+      "studio": "9G MÉDIA Studio — Live debates and broadcasts",
+      "youth": "African Youth — Tomorrow's leaders and innovators",
       "city": "Kinshasa — the city and the story",
       "camera": "Camera on the ground",
-      "studio": "Studio and set",
-      "youth": "Plateau des jeunes",
       "faces": "Faces and portraits",
       "street": "Street, scenes, discovery"
     }
@@ -131,9 +136,14 @@
       "lead": "One file, treated in depth. For people who want to understand before they act."
     },
     "decouverte": {
-      "kicker": "Field",
-      "title": "Discovery",
-      "lead": "Places, crafts, scenes. Africa creating, a block away."
+      "kicker": "Feature",
+      "title": "Documentary",
+      "lead": "Places, narratives, scenes and immersions. Africa told in depth across its realities and cultures."
+    },
+    "documentaire": {
+      "kicker": "Feature",
+      "title": "Documentary",
+      "lead": "Places, narratives, scenes and immersions. Africa told in depth across its realities and cultures."
     },
     "portrait": {
       "kicker": "Faces",

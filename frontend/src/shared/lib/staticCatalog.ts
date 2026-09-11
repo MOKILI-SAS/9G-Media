@@ -133,7 +133,13 @@ export function listNews(lang: Lang, params?: { type?: 'story' | 'breaking'; rub
   return combined
     .filter((n) => n.isPublished)
     .filter((n) => (params?.type ? n.type === params.type : true))
-    .filter((n) => (params?.rubric ? n.rubric === params.rubric : true))
+    .filter((n) => {
+      if (!params?.rubric) return true
+      if (params.rubric === 'documentaire' || params.rubric === 'decouverte') {
+        return n.rubric === 'documentaire' || n.rubric === 'decouverte'
+      }
+      return n.rubric === params.rubric
+    })
     .slice()
     .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
     .map((n) => presentNews(n, lang))
