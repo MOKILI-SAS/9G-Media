@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { RUBRICS } from '../shared/config/site'
 import { listNews, type CatalogNews } from '../shared/lib/staticCatalog'
+import { DEFAULT_TEAM, type TeamMember } from './EquipePage'
 
 interface ArticleClickStat {
   id: string
@@ -13,12 +14,12 @@ interface ArticleClickStat {
 }
 
 export function CmsDashboardPage() {
-  const [activeTab, setActiveTab] = useState<'articles' | 'analytics' | 'editor'>('articles')
+  const [activeTab, setActiveTab] = useState<'articles' | 'analytics' | 'editor' | 'team'>('articles')
   const [searchTerm, setSearchString] = useState('')
   const [selectedRubric, setSelectedRubric] = useState<string>('all')
   const [articles, setArticles] = useState<CatalogNews[]>([])
 
-  // Editor state
+  // Editor state for Articles
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
@@ -31,9 +32,17 @@ export function CmsDashboardPage() {
   const [coverTone, setCoverTone] = useState('teal')
   const [isPublished, setIsPublished] = useState(true)
   const [activeEditorTab, setActiveEditorTab] = useState<'write' | 'preview'>('write')
+
+  // Team state
+  const [teamList, setTeamList] = useState<TeamMember[]>(DEFAULT_TEAM)
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null)
+  const [memberName, setMemberName] = useState('')
+  const [memberRole, setMemberRole] = useState('')
+  const [memberPhotoUrl, setMemberPhotoUrl] = useState('')
+  const [memberBio, setMemberBio] = useState('')
+
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
-  // Load articles from localStorage and static catalog
   const reloadArticles = () => {
     const newsDtos = listNews('fr')
     const mapped: CatalogNews[] = newsDtos.map((n) => ({
@@ -60,8 +69,27 @@ export function CmsDashboardPage() {
     setArticles(mapped)
   }
 
+  const reloadTeam = () => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('9g_custom_team_members')
+        if (raw) {
+          const parsed: TeamMember[] = JSON.parse(raw)
+          if (parsed && parsed.length > 0) {
+            setTeamList(parsed)
+            return
+          }
+        }
+      } catch {
+        // fallback
+      }
+    }
+    setTeamList(DEFAULT_TEAM)
+  }
+
   useEffect(() => {
     reloadArticles()
+    reloadTeam()
   }, [])
 
   const showToast = (msg: string) => {
@@ -69,7 +97,6 @@ export function CmsDashboardPage() {
     setTimeout(() => setToastMessage(null), 3000)
   }
 
-  // Handle slug auto-generation from title
   const handleTitleChange = (val: string) => {
     setTitle(val)
     if (!editingId) {
@@ -126,7 +153,7 @@ export function CmsDashboardPage() {
       const url = prompt('Lien Vidéo YouTube :', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
       if (url) {
         setYoutubeUrl(url)
-        showToast('Lien YouTube rattaché à la vidéo de la page !')
+        showToast('Lien YouTube rattaché !')
       }
     }
   }
@@ -134,7 +161,7 @@ export function CmsDashboardPage() {
   const handleSaveArticle = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !body.trim()) {
-      showToast('Le titre et le corps de l’article sont requis.')
+      showToast('Le titre et le corps sont requis.')
       return
     }
 
@@ -177,12 +204,12 @@ export function CmsDashboardPage() {
 
     localStorage.setItem(customKey, JSON.stringify(stored))
     reloadArticles()
-    showToast(editingId ? 'Article mis à jour avec succès !' : 'Nouvel article publié avec succès !')
+    showToast(editingId ? 'Article mis à jour !' : 'Article publié !')
     setActiveTab('articles')
   }
 
   const handleDeleteArticle = (id: string) => {
-    if (!window.confirm('Voulez-vous vraiment supprimer cet article ?')) return
+    if (!window.confirm('Voulez-vous supprimer cet article ?')) return
     const customKey = '9g_custom_articles'
     try {
       const raw = localStorage.getItem(customKey)
@@ -198,6 +225,59 @@ export function CmsDashboardPage() {
     showToast('Article supprimé.')
   }
 
+  // TEAM MANAGEMENT HANDLERS
+  const handleOpenNewMember = () => {
+    setEditingMemberId(null)
+    setMemberName('')
+    setMemberRole('')
+    setMemberPhotoUrl('/equipe/dede-tshibangu.jpeg')
+    setMemberBio('')
+  }
+
+  const handleEditMember = (m: TeamMember) => {
+    setEditingMemberId(m.id)
+    setMemberName(m.name)
+    setMemberRole(m.role)
+    setMemberPhotoUrl(m.photoUrl)
+    setMemberBio(m.bio || '')
+  }
+
+  const handleSaveMember = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!memberName.trim() || !memberRole.trim()) {
+      showToast('Le nom et le rôle sont obligatoires.')
+      return
+    }
+
+    let updated = [...teamList]
+    const newMember: TeamMember = {
+      id: editingMemberId || `tm-${Date.now()}`,
+      name: memberName,
+      role: memberRole,
+      photoUrl: memberPhotoUrl.trim() || '/equipe/dede-tshibangu.jpeg',
+      bio: memberBio,
+    }
+
+    if (editingMemberId) {
+      updated = updated.map((m) => (m.id === editingMemberId ? newMember : m))
+    } else {
+      updated.push(newMember)
+    }
+
+    localStorage.setItem('9g_custom_team_members', JSON.stringify(updated))
+    setTeamList(updated)
+    showToast('Membre de l’équipe enregistré !')
+    handleOpenNewMember()
+  }
+
+  const handleDeleteMember = (id: string) => {
+    if (!window.confirm('Supprimer ce membre de l’équipe ?')) return
+    const updated = teamList.filter((m) => m.id !== id)
+    localStorage.setItem('9g_custom_team_members', JSON.stringify(updated))
+    setTeamList(updated)
+    showToast('Membre retiré de l’équipe.')
+  }
+
   const filteredArticles = articles.filter((art) => {
     const matchesSearch =
       art.titleFr.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -206,7 +286,6 @@ export function CmsDashboardPage() {
     return matchesSearch && matchesRubric
   })
 
-  // Mock analytics calculation based on articles
   const analyticsData: ArticleClickStat[] = filteredArticles.map((art, i) => ({
     id: art.id,
     title: art.titleFr,
@@ -222,14 +301,12 @@ export function CmsDashboardPage() {
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-8 font-sans">
       <div className="mx-auto max-w-7xl">
-        {/* Toast */}
         {toastMessage ? (
           <div className="fixed top-20 right-6 z-50 rounded-lg bg-teal px-4 py-3 text-ink font-bold shadow-2xl transition animate-bounce">
             {toastMessage}
           </div>
         ) : null}
 
-        {/* Header Dashboard */}
         <header className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-6 mb-8 gap-4">
           <div>
             <div className="flex items-center gap-3">
@@ -237,7 +314,7 @@ export function CmsDashboardPage() {
               <h1 className="text-2xl font-bold text-white tracking-tight">CMS 9G MÉDIA & Analytique</h1>
             </div>
             <p className="text-slate-400 text-sm mt-1">
-              Gestion de contenu, publication vidéo YouTube, formatage d’articles et métriques d’audience sans développeur.
+              Gestion des articles, vidéos YouTube, membres de l’équipe et statistiques sans développeur.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -254,26 +331,31 @@ export function CmsDashboardPage() {
           </div>
         </header>
 
-        {/* Tabs navigation */}
+        {/* Navigation Tabs */}
         <div className="flex border-b border-slate-800 mb-6 gap-2">
           <button
             onClick={() => setActiveTab('articles')}
             type="button"
             className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'articles'
-                ? 'border-teal text-teal'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'articles' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            📰 Tous les Articles ({articles.length})
+            📰 Articles ({articles.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('team')}
+            type="button"
+            className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
+              activeTab === 'team' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            👥 Gestion Équipe ({teamList.length})
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
             type="button"
             className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'analytics'
-                ? 'border-teal text-teal'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'analytics' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             📊 Statistique & Clics ({totalClicks} clics)
@@ -282,16 +364,14 @@ export function CmsDashboardPage() {
             onClick={() => setActiveTab('editor')}
             type="button"
             className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'editor'
-                ? 'border-teal text-teal'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'editor' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             ✏️ Éditeur d’Article & Vidéo {editingId ? '(Édition)' : ''}
           </button>
         </div>
 
-        {/* TAB 1: ARTICLES LIST */}
+        {/* TAB 1: ARTICLES */}
         {activeTab === 'articles' && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-800/60 p-4 rounded-xl border border-slate-800">
@@ -373,16 +453,130 @@ export function CmsDashboardPage() {
                       </td>
                     </tr>
                   ))}
-                  {filteredArticles.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="text-center py-8 text-slate-500">
-                        Aucun article trouvé pour cette recherche.
-                      </td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {/* TAB TEAM: GESTION EQUIPE */}
+        {activeTab === 'team' && (
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-white">Membres Actuels de l'Équipe ({teamList.length})</h2>
+                <Link to="/equipe" className="text-xs text-teal hover:underline font-semibold">
+                  🌐 Voir la Page Équipe Publique →
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {teamList.map((m) => (
+                  <div key={m.id} className="flex gap-4 p-4 rounded-xl bg-slate-800/60 border border-slate-800 items-start">
+                    <img
+                      src={m.photoUrl}
+                      alt={m.name}
+                      className="w-16 h-20 object-cover rounded-lg bg-slate-900 shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80'
+                      }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold text-white text-base truncate">{m.name}</h3>
+                      <p className="text-xs text-teal font-semibold mt-0.5">{m.role}</p>
+                      {m.bio ? <p className="text-xs text-slate-400 mt-2 line-clamp-2">{m.bio}</p> : null}
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          onClick={() => handleEditMember(m)}
+                          type="button"
+                          className="btn btn-xs bg-slate-700 text-white hover:bg-slate-600 border-none"
+                        >
+                          Modifier
+                        </button>
+                        <button
+                          onClick={() => handleDeleteMember(m.id)}
+                          type="button"
+                          className="btn btn-xs bg-red-900/50 text-red-200 hover:bg-red-800 border-none"
+                        >
+                          Retirer
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* FORM ADD/EDIT MEMBER */}
+            <form onSubmit={handleSaveMember} className="bg-slate-800/80 p-5 rounded-2xl border border-slate-800 space-y-4 h-fit">
+              <h3 className="text-base font-bold text-white border-b border-slate-700 pb-3">
+                {editingMemberId ? '✏️ Modifier le Membre' : '➕ Ajouter un Membre à l’Équipe'}
+              </h3>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Nom Complet *</label>
+                <input
+                  type="text"
+                  required
+                  value={memberName}
+                  onChange={(e) => setMemberName(e.target.value)}
+                  placeholder="Ex: Jean Mukendi"
+                  className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Rôle / Titre *</label>
+                <input
+                  type="text"
+                  required
+                  value={memberRole}
+                  onChange={(e) => setMemberRole(e.target.value)}
+                  placeholder="Ex: Journaliste - Présentateur"
+                  className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">URL / Chemin de la Photo *</label>
+                <input
+                  type="text"
+                  required
+                  value={memberPhotoUrl}
+                  onChange={(e) => setMemberPhotoUrl(e.target.value)}
+                  placeholder="/equipe/nom-photo.jpeg ou https://..."
+                  className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">Photos disponibles: `/equipe/dede-tshibangu.jpeg`, `/equipe/leonardo-mbuyamba.jpeg`, `/equipe/dharima-isaiah.jpeg`, `/equipe/guylain-muanda.jpeg`, `/equipe/monyanyo-mabwa.jpeg`, `/equipe/wilson-madaumba.jpeg`</p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Courte Biographie</label>
+                <textarea
+                  rows={3}
+                  value={memberBio}
+                  onChange={(e) => setMemberBio(e.target.value)}
+                  placeholder="Présentation succinte..."
+                  className="textarea textarea-sm textarea-bordered w-full bg-slate-900 text-white border-slate-700"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                {editingMemberId ? (
+                  <button
+                    type="button"
+                    onClick={handleOpenNewMember}
+                    className="btn btn-sm btn-ghost text-slate-400 flex-1"
+                  >
+                    Annuler
+                  </button>
+                ) : null}
+                <button type="submit" className="btn btn-sm bg-teal text-ink border-none font-bold hover:bg-teal/80 flex-1">
+                  💾 Enregistrer
+                </button>
+              </div>
+            </form>
           </div>
         )}
 
@@ -563,12 +757,11 @@ export function CmsDashboardPage() {
                     type="text"
                     value={excerpt}
                     onChange={(e) => setExcerpt(e.target.value)}
-                    placeholder="Une à deux phrases accrocheuses..."
+                    placeholder="Une à deux phrases..."
                     className="input input-bordered w-full bg-slate-900 text-white border-slate-700"
                   />
                 </div>
 
-                {/* RICH TEXT TOOLBAR */}
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-2 rounded-t-xl border border-slate-700 border-b-0">
                     <span className="text-xs text-slate-400 font-bold uppercase">Barre de Formatage No-Code :</span>
@@ -577,7 +770,6 @@ export function CmsDashboardPage() {
                         type="button"
                         onClick={() => insertFormatting('bold')}
                         className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                        title="Gras"
                       >
                         <b>B</b> Gras
                       </button>
@@ -585,7 +777,6 @@ export function CmsDashboardPage() {
                         type="button"
                         onClick={() => insertFormatting('italic')}
                         className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                        title="Italique"
                       >
                         <i>I</i> Italique
                       </button>
@@ -594,7 +785,7 @@ export function CmsDashboardPage() {
                         onClick={() => insertFormatting('h2')}
                         className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
                       >
-                        📌 Titre H2
+                        📌 Titre
                       </button>
                       <button
                         type="button"
@@ -631,13 +822,12 @@ export function CmsDashboardPage() {
                     rows={12}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    placeholder="Rédigez ici votre article avec formatage..."
+                    placeholder="Rédigez votre article..."
                     className="textarea textarea-bordered w-full bg-slate-900 text-white border-slate-700 rounded-t-none font-mono text-sm leading-relaxed"
                   />
                 </div>
               </div>
             ) : (
-              /* PREVIEW MODE */
               <div className="bg-slate-900 p-6 rounded-xl border border-slate-700 space-y-4">
                 <span className="badge bg-teal text-ink font-bold uppercase">{rubric}</span>
                 <h2 className="text-2xl font-bold text-white">{title || 'Titre de l’article'}</h2>

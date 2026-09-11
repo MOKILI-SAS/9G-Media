@@ -8,6 +8,7 @@ import { ScanPage } from '../pages/ScanPage'
 import { ServiceDetailPage } from '../pages/ServiceDetailPage'
 import { ServicesPage } from '../pages/ServicesPage'
 import { SearchPage } from '../pages/SearchPage'
+import { EquipePage } from '../pages/EquipePage'
 import { ContactPage, LegalPage, MissionPage, NotFoundPage, ParticiperPage, PrivacyPage } from '../pages/StaticPages'
 
 import { CmsDashboardPage } from '../pages/CmsDashboardPage'
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
       { path: 'portrait', element: <RubricPage rubric="portrait" /> },
       { path: 'plateau-des-jeunes', element: <RubricPage rubric="plateau-jeunes" /> },
       { path: 'articles', element: <RubricPage rubric="articles" /> },
+      { path: 'equipe', element: <EquipePage /> },
       { path: 'recherche', element: <SearchPage /> },
       { path: 'lire/:slug', element: <ArticleDetailPage /> },
       { path: 'mission', element: <MissionPage /> },

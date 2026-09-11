@@ -11,7 +11,7 @@ export const RUBRICS = [
 
 export type RubricSlug = (typeof RUBRICS)[number]['slug']
 
-/** Barre principale : Accueil, Articles, puis le reste — sans Récapitulatif ni Week-end. */
+/** Barre principale : Accueil, Articles, Équipe, Services... */
 export const HEADER_NAV = [
   { path: '/', navKey: 'nav.home', end: true },
   { path: '/articles', navKey: 'nav.articles' },
@@ -19,7 +19,7 @@ export const HEADER_NAV = [
   { path: '/ntoki-ya-kongo', navKey: 'nav.ntokiShort' },
   { path: '/decouverte', navKey: 'nav.decouverte' },
   { path: '/portrait', navKey: 'nav.portrait' },
-  { path: '/plateau-des-jeunes', navKey: 'nav.plateauShort' },
+  { path: '/equipe', navKey: 'nav.equipe' },
   { path: '/services', navKey: 'nav.services' },
 ] as const
 
