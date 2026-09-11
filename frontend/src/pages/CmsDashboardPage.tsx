@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { RUBRICS } from '../shared/config/site'
 import { listNews, type CatalogNews } from '../shared/lib/staticCatalog'
 import { DEFAULT_TEAM, type TeamMember } from './EquipePage'
-import { BodyText } from '../shared/ui/Section'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
+import { MediaManagerModal } from '../features/cms/MediaManagerModal'
 import {
   getSubscribers,
   addSubscriber,
@@ -23,35 +22,12 @@ export const RUBRIC_LABELS: Record<string, string> = {
   documentaire: '🌍 Documentaire & Découverte',
   decouverte: '🧭 Découverte & Tourisme',
   portrait: '👤 Portrait & Trajectoires',
-  tasizomo: '🎙️ Tasizomo (Débats de Société)',
+  tasizomo: '🎙️ Tasizomo (Société)',
   'ntoki-ya-kongo': '🎨 NTOKI YA KONGO (Art & Culture)',
   'plateau-jeunes': '🚀 Plateau des Jeunes',
-  'recap-semaine': '📋 Récapitulatif de la semaine',
-  'sujet-weekend': '🌟 Sujet du week-end',
+  'recap-semaine': '📋 Récapitulatif Hebdo',
+  'sujet-weekend': '🌟 Sujet du Week-end',
 }
-
-const IMAGE_PRESETS = [
-  {
-    name: 'Kinshasa & Ville',
-    url: 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Kinshasa en mouvement — Reportage 9G MÉDIA',
-  },
-  {
-    name: 'Atelier de Création',
-    url: 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Kasavubu, cœur battant de la créativité kinoise',
-  },
-  {
-    name: 'Jeunesse & Innovation',
-    url: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Génération montante : entreprenariat et transformation',
-  },
-  {
-    name: 'Portrait & Leadership',
-    url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Visages d’Afrique et parcours inspirants',
-  },
-]
 
 export function CmsDashboardPage() {
   // Admin Session State
@@ -61,8 +37,9 @@ export function CmsDashboardPage() {
     }
     return false
   })
-  const [adminEmail, setAdminEmail] = useState('admin@9gmedias.cd')
-  const [adminPassword, setAdminPassword] = useState('Admin9G@2026!')
+  const [adminEmail, setAdminEmail] = useState('')
+  const [adminPassword, setAdminPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState('')
 
   const handleAdminLogin = (e: React.FormEvent) => {
@@ -76,9 +53,9 @@ export function CmsDashboardPage() {
     ) {
       localStorage.setItem('9g_cms_auth', 'true')
       setIsAdminAuth(true)
-      showToast('Connexion à la Rédaction réussie !')
+      showToast('Bienvenue sur l’Espace Rédaction 9G MÉDIA.')
     } else {
-      setLoginError('Identifiant ou mot de passe incorrect. Vérifiez les accès ci-dessous.')
+      setLoginError('Identifiant ou mot de passe incorrect. Veuillez vérifier vos accès.')
     }
   }
 
@@ -88,12 +65,18 @@ export function CmsDashboardPage() {
     showToast('Session fermée.')
   }
 
-  const [activeTab, setActiveTab] = useState<'articles' | 'subscribers' | 'team' | 'analytics' | 'editor'>('articles')
-  const [searchTerm, setSearchString] = useState('')
+  // Active Navigation Tab
+  const [activeTab, setActiveTab] = useState<'articles' | 'editor' | 'media' | 'subscribers' | 'team' | 'analytics'>('articles')
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
+  const [searchTerm, setSearchTerm] = useState('')
   const [selectedRubric, setSelectedRubric] = useState<string>('all')
   const [articles, setArticles] = useState<CatalogNews[]>([])
 
-  // Editor state for Articles
+  // Media Manager Modal State
+  const [isMediaManagerOpen, setIsMediaManagerOpen] = useState(false)
+  const [mediaManagerTarget, setMediaManagerTarget] = useState<'cover' | 'article_body' | 'team_photo' | 'general'>('cover')
+
+  // Editor State for Articles
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
@@ -105,14 +88,8 @@ export function CmsDashboardPage() {
   const [imageUrl, setImageUrl] = useState('')
   const [coverTone, setCoverTone] = useState('teal')
   const [isPublished, setIsPublished] = useState(true)
-  const [activeEditorTab, setActiveEditorTab] = useState<'write' | 'preview'>('write')
 
-  // Image Insert Dialog State
-  const [showImageDialog, setShowImageDialog] = useState(false)
-  const [dialogImageUrl, setDialogImageUrl] = useState('')
-  const [dialogImageCaption, setDialogImageCaption] = useState('')
-
-  // Team state
+  // Team State
   const [teamList, setTeamList] = useState<TeamMember[]>(DEFAULT_TEAM)
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null)
   const [memberName, setMemberName] = useState('')
@@ -120,18 +97,19 @@ export function CmsDashboardPage() {
   const [memberPhotoUrl, setMemberPhotoUrl] = useState('')
   const [memberBio, setMemberBio] = useState('')
 
-  // Subscribers & Newsletter state
+  // Subscribers & Newsletter State
   const [subscribers, setSubscribers] = useState<SubscriberItem[]>([])
   const [campaigns, setCampaigns] = useState<NewsletterCampaign[]>([])
   const [subSearch, setSubSearch] = useState('')
   const [newSubEmail, setNewSubEmail] = useState('')
-  const [newSubSource, setNewSubSource] = useState('CMS Manuel')
+  const [newSubSource] = useState('Rédaction CMS')
   const [nlSubject, setNlSubject] = useState('')
   const [nlPreview, setNlPreview] = useState('')
   const [nlTemplate, setNlTemplate] = useState('Hebdomadaire Panafricain')
   const [nlBody, setNlBody] = useState('')
   const [isSendingNl, setIsSendingNl] = useState(false)
 
+  // Toast Notification
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   const reloadArticles = () => {
@@ -217,7 +195,6 @@ export function CmsDashboardPage() {
     setImageUrl('')
     setCoverTone('teal')
     setIsPublished(true)
-    setActiveEditorTab('write')
     setActiveTab('editor')
   }
 
@@ -236,44 +213,50 @@ export function CmsDashboardPage() {
     setActiveTab('editor')
   }
 
+  const openMediaManager = (target: 'cover' | 'article_body' | 'team_photo' | 'general') => {
+    setMediaManagerTarget(target)
+    setIsMediaManagerOpen(true)
+  }
+
+  const handleMediaSelected = (media: { url: string; title: string; caption?: string }) => {
+    if (mediaManagerTarget === 'cover') {
+      setImageUrl(media.url)
+      showToast('Image de couverture définie !')
+    } else if (mediaManagerTarget === 'article_body') {
+      const tag = `\n\n![${media.caption || media.title}](${media.url})\n`
+      setBody((prev) => prev + tag)
+      showToast('Image insérée dans l’article !')
+    } else if (mediaManagerTarget === 'team_photo') {
+      setMemberPhotoUrl(media.url)
+      showToast('Photo du membre mise à jour !')
+    }
+  }
+
   const insertFormatting = (syntax: string) => {
     if (syntax === 'bold') setBody((prev) => prev + ' **texte en gras** ')
     else if (syntax === 'italic') setBody((prev) => prev + ' *texte en italique* ')
     else if (syntax === 'h2') setBody((prev) => prev + '\n\n## Titre de section\n')
-    else if (syntax === 'quote') setBody((prev) => prev + '\n\n> "Citation percutante ou déclaration..."\n')
-    else if (syntax === 'list') setBody((prev) => prev + '\n\n- Premier point clé\n- Deuxième point clé\n')
+    else if (syntax === 'quote') setBody((prev) => prev + '\n\n> "Citation importante ou déclaration..."\n')
+    else if (syntax === 'list') setBody((prev) => prev + '\n\n- Point clé 1\n- Point clé 2\n')
     else if (syntax === 'link') {
       const url = prompt('URL du lien (ex: https://...) :', 'https://')
-      const text = prompt('Texte cliquable du lien :', 'En savoir plus')
+      const text = prompt('Texte cliquable du lien :', 'Lire la suite')
       if (url && text) setBody((prev) => prev + ` [${text}](${url}) `)
     } else if (syntax === 'image') {
-      setShowImageDialog(true)
+      openMediaManager('article_body')
     } else if (syntax === 'youtube') {
-      const url = prompt('Lien Vidéo YouTube (Watch, Share ou Shorts) :', 'https://www.youtube.com/watch?v=0l2M_k38L5Y')
+      const url = prompt('Collez le lien YouTube (Watch, Share ou Shorts) :', youtubeUrl || 'https://www.youtube.com/watch?v=...')
       if (url) {
         setYoutubeUrl(url)
-        showToast('Lien YouTube rattaché !')
+        showToast('Vidéo YouTube liée !')
       }
     }
-  }
-
-  const handleInsertImageFromDialog = () => {
-    if (!dialogImageUrl.trim()) {
-      showToast('Veuillez renseigner une URL d’image valide.')
-      return
-    }
-    const caption = dialogImageCaption.trim() || 'Photo d’illustration 9G MÉDIA'
-    setBody((prev) => prev + `\n\n![${caption}](${dialogImageUrl.trim()})\n`)
-    setShowImageDialog(false)
-    setDialogImageUrl('')
-    setDialogImageCaption('')
-    showToast('Image insérée dans le texte !')
   }
 
   const handleSaveArticle = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !body.trim()) {
-      showToast('Le titre et le corps sont requis.')
+      showToast('Le titre et le contenu sont requis.')
       return
     }
 
@@ -316,12 +299,12 @@ export function CmsDashboardPage() {
 
     localStorage.setItem(customKey, JSON.stringify(stored))
     reloadArticles()
-    showToast(editingId ? 'Article mis à jour !' : 'Article publié !')
+    showToast(editingId ? '✓ Article mis à jour avec succès !' : '✓ Nouvel article publié avec succès !')
     setActiveTab('articles')
   }
 
   const handleDeleteArticle = (id: string) => {
-    if (!window.confirm('Voulez-vous supprimer cet article ?')) return
+    if (!window.confirm('Voulez-vous supprimer définitivement cet article ?')) return
     const customKey = '9g_custom_articles'
     try {
       const raw = localStorage.getItem(customKey)
@@ -387,7 +370,7 @@ export function CmsDashboardPage() {
 
     localStorage.setItem(customKey, JSON.stringify(current))
     setTeamList(current)
-    showToast(editingMemberId ? 'Membre mis à jour !' : 'Nouveau membre ajouté !')
+    showToast(editingMemberId ? 'Membre mis à jour !' : 'Nouveau membre ajouté à l’équipe !')
     handleOpenNewMember()
   }
 
@@ -416,13 +399,13 @@ export function CmsDashboardPage() {
     if (!window.confirm('Supprimer cet e-mail de la base de données abonnés ?')) return
     deleteSubscriber(id)
     reloadSubscribers()
-    showToast('Abonné retiré de la liste.')
+    showToast('Abonné retiré.')
   }
 
   const handleSendNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!nlSubject.trim() || !nlBody.trim()) {
-      showToast('Veuillez renseigner un objet et un contenu de newsletter.')
+      showToast('Veuillez renseigner un objet et un texte de newsletter.')
       return
     }
 
@@ -439,7 +422,7 @@ export function CmsDashboardPage() {
       setNlPreview('')
       setNlBody('')
       reloadSubscribers()
-      showToast(`✉️ Newsletter envoyée avec succès à ${subscribers.length} abonnés !`)
+      showToast(`✉️ Newsletter diffusée avec succès à ${subscribers.length} abonnés !`)
     }, 1200)
   }
 
@@ -469,99 +452,78 @@ export function CmsDashboardPage() {
   const totalViews = analyticsData.reduce((acc, a) => acc + a.views, 0)
   const totalClicks = analyticsData.reduce((acc, a) => acc + a.clicks, 0)
 
+  // 1. ELEGANT, CLEAN LOGIN SCREEN (ZERO CREDENTIAL LEAK)
   if (!isAdminAuth) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900/95 p-6 sm:p-8 shadow-2xl backdrop-blur-md">
-          {/* Brand Header */}
-          <div className="flex flex-col items-center text-center pb-6 border-b border-white/10">
-            <div className="h-14 w-14 rounded-2xl bg-teal/10 border border-teal/30 flex items-center justify-center mb-3 shadow-inner">
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 selection:bg-teal selection:text-ink">
+        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl transition">
+          {/* Brand Emblem */}
+          <div className="flex flex-col items-center text-center pb-6 border-b border-white/5">
+            <div className="h-16 w-16 rounded-2xl bg-teal/10 border border-teal/30 flex items-center justify-center mb-3 shadow-inner">
               <span className="font-display font-black text-2xl text-teal">9G</span>
             </div>
-            <h1 className="font-display text-2xl font-black tracking-wide text-white">ESPACE RÉDACTION CMS</h1>
-            <p className="text-xs uppercase tracking-widest text-teal mt-1 font-semibold">9G MÉDIA · Plateforme de Publication & Diffusion</p>
-          </div>
-
-          {/* Official Credentials Box */}
-          <div className="mt-6 rounded-xl border border-teal/40 bg-teal/5 p-4 text-xs">
-            <div className="flex items-center justify-between font-bold text-teal mb-2">
-              <span className="flex items-center gap-1.5">
-                <span>🔐</span>
-                <span>ACCÈS OFFICIELS DE RÉDACTION</span>
-              </span>
-              <span className="rounded bg-teal/20 px-2 py-0.5 text-[10px] uppercase font-mono font-bold">Actifs</span>
-            </div>
-            <div className="space-y-1.5 font-mono text-slate-300">
-              <div className="flex justify-between items-center bg-black/50 px-3 py-2 rounded border border-white/5">
-                <span className="text-slate-400">Identifiant (Email) :</span>
-                <span className="font-bold text-white select-all">admin@9gmedias.cd</span>
-              </div>
-              <div className="flex justify-between items-center bg-black/50 px-3 py-2 rounded border border-white/5">
-                <span className="text-slate-400">Mot de passe :</span>
-                <span className="font-bold text-teal select-all">Admin9G@2026!</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setAdminEmail('admin@9gmedias.cd')
-                setAdminPassword('Admin9G@2026!')
-                setLoginError('')
-              }}
-              className="mt-3 w-full rounded-lg bg-teal/20 hover:bg-teal/30 text-teal py-1.5 font-bold transition text-center"
-            >
-              ⚡ Remplir automatiquement les accès officiels
-            </button>
+            <h1 className="font-display text-xl font-black tracking-wide text-white">Espace Rédaction & CMS</h1>
+            <p className="text-xs uppercase tracking-widest text-teal mt-1 font-semibold">9G MÉDIA · Kinshasa</p>
           </div>
 
           {loginError && (
-            <div className="mt-4 rounded-lg bg-red-950/80 border border-red-700/50 p-3 text-xs text-red-200">
+            <div className="mt-5 rounded-xl bg-red-950/70 border border-red-700/40 p-3 text-xs text-red-200 animate-in fade-in">
               {loginError}
             </div>
           )}
 
-          {/* Login Form */}
+          {/* Secure Login Form */}
           <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">
-                E-mail Administrateur / Rédacteur
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Identifiant / E-mail
               </label>
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="admin@9gmedias.cd"
-                className="input input-bordered w-full bg-slate-950 text-white border-white/20 focus:border-teal"
+                placeholder="votre-adresse@9gmedias.cd"
+                className="input input-bordered w-full bg-slate-950/80 text-white border-white/15 focus:border-teal text-sm rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">
-                Mot de Passe Sécurisé
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Mot de passe
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-[11px] text-teal hover:underline"
+                >
+                  {showPassword ? 'Masquer' : 'Afficher'}
+                </button>
+              </div>
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="input input-bordered w-full bg-slate-950 text-white border-white/20 focus:border-teal font-mono"
+                className="input input-bordered w-full bg-slate-950/80 text-white border-white/15 focus:border-teal text-sm rounded-xl font-mono"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full h-12 rounded-xl bg-teal font-black text-ink hover:bg-teal/90 transition shadow-xl mt-2 flex items-center justify-center gap-2"
+              className="mt-2 w-full btn bg-teal text-ink font-bold border-none hover:bg-teal/80 transition rounded-xl shadow-lg shadow-teal/10 text-sm h-11"
             >
-              <span>Ouvrir l'Espace Rédaction CMS</span>
-              <span>→</span>
+              Se connecter au Tableau de Bord →
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-white/10 text-center">
+          <div className="mt-6 pt-5 border-t border-white/5 text-center">
             <Link to="/" className="text-xs text-slate-400 hover:text-white transition">
-              ← Retour au site public 9G MÉDIA
+              ← Retourner au site public 9G MÉDIA
             </Link>
           </div>
         </div>
@@ -569,417 +531,997 @@ export function CmsDashboardPage() {
     )
   }
 
+  // 2. MODERN, BEAUTIFUL CMS WORKSPACE
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-8 font-sans">
-      <div className="mx-auto max-w-7xl">
-        {toastMessage ? (
-          <div className="fixed top-20 right-6 z-50 rounded-lg bg-teal px-5 py-3 text-ink font-bold shadow-2xl transition animate-bounce flex items-center gap-2">
-            <span>✓</span>
-            <span>{toastMessage}</span>
-          </div>
-        ) : null}
-
-        {/* Top Session & Quick Action Ribbon */}
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-teal/30 bg-teal/5 px-4 py-2.5 text-xs text-slate-300">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal"></span>
-            </span>
-            <span>
-              Connecté : <strong className="text-white">admin@9gmedias.cd</strong> <span className="text-teal font-medium">(Direction Éditoriale & Admin)</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleAdminLogout}
-              className="text-xs text-slate-400 hover:text-red-400 transition underline underline-offset-2"
-            >
-              Déconnexion
-            </button>
-          </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-teal selection:text-ink">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-[120] rounded-xl bg-teal text-ink font-bold px-4 py-3 shadow-2xl flex items-center gap-2 text-xs animate-in slide-in-from-bottom duration-200">
+          <span>✨</span>
+          <span>{toastMessage}</span>
         </div>
+      )}
 
-        <header className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-6 mb-8 gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="bg-teal text-ink font-bold text-xs uppercase px-2.5 py-1 rounded">Espace No-Code</span>
-              <h1 className="text-2xl font-bold text-white tracking-tight">CMS 9G MÉDIA & Diffusion</h1>
-            </div>
-            <p className="text-slate-400 text-sm mt-1">
-              Articles, vidéos YouTube, abonnés newsletter, diffusion d’e-mails et équipe éditoriale.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={handleOpenNew}
-              type="button"
-              className="btn btn-sm bg-teal text-ink border-none hover:bg-teal/80 font-bold shadow-md"
-            >
-              ✨ Nouvel Article / Vidéo
-            </button>
-            <button
-              onClick={handleOpenNewMember}
-              type="button"
-              className="btn btn-sm bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-            >
-              👥 + Membre
-            </button>
-            <button
-              onClick={() => setActiveTab('subscribers')}
-              type="button"
-              className="btn btn-sm bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-            >
-              📬 + Abonné
-            </button>
-            <Link to="/" className="btn btn-sm btn-outline text-slate-300 border-slate-700 hover:bg-slate-800">
-              🌐 Voir le Site
+      {/* Global Media Manager Modal */}
+      <MediaManagerModal
+        isOpen={isMediaManagerOpen}
+        onClose={() => setIsMediaManagerOpen(false)}
+        onSelect={handleMediaSelected}
+        currentUrl={mediaManagerTarget === 'cover' ? imageUrl : mediaManagerTarget === 'team_photo' ? memberPhotoUrl : ''}
+        targetMode={mediaManagerTarget}
+      />
+
+      {/* Sleek Top App Bar */}
+      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md px-4 sm:px-8 py-3.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          
+          {/* Logo & Identity */}
+          <div className="flex items-center gap-3">
+            <Link to="/" className="flex items-center gap-2 group">
+              <div className="h-9 w-9 rounded-xl bg-teal/10 border border-teal/40 flex items-center justify-center text-teal font-display font-black text-sm group-hover:scale-105 transition">
+                9G
+              </div>
+              <div>
+                <span className="font-display font-black text-sm tracking-wide text-white block">
+                  9G MÉDIA <span className="text-[10px] text-teal font-sans font-bold uppercase ml-1">CMS Studio</span>
+                </span>
+                <span className="text-[10px] text-slate-400 block -mt-0.5">Espace Éditorial & Rédaction</span>
+              </div>
             </Link>
           </div>
-        </header>
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap border-b border-slate-800 mb-6 gap-2">
-          <button
-            onClick={() => setActiveTab('articles')}
-            type="button"
-            className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'articles' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            📰 Articles ({articles.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('subscribers')}
-            type="button"
-            className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'subscribers' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            📬 Abonnés & Newsletter ({subscribers.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('team')}
-            type="button"
-            className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'team' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            👥 Gestion Équipe ({teamList.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('analytics')}
-            type="button"
-            className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'analytics' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            📊 Statistique & Clics ({totalClicks} clics)
-          </button>
-          <button
-            onClick={() => setActiveTab('editor')}
-            type="button"
-            className={`px-4 py-2.5 font-semibold text-sm border-b-2 transition ${
-              activeTab === 'editor' ? 'border-teal text-teal' : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            ✏️ Éditeur d’Article & Vidéo {editingId ? '(Édition)' : ''}
-          </button>
+          {/* Clean Navigation Tabs */}
+          <nav className="flex items-center gap-1 overflow-x-auto py-1">
+            <button
+              onClick={() => setActiveTab('articles')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
+                activeTab === 'articles'
+                  ? 'bg-teal text-ink shadow-md shadow-teal/10'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <span>📰 Articles & Vidéos</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                activeTab === 'articles' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
+              }`}>
+                {articles.length}
+              </span>
+            </button>
+
+            <button
+              onClick={handleOpenNew}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === 'editor' && !editingId
+                  ? 'bg-teal text-ink shadow-md'
+                  : 'text-teal hover:bg-teal/10'
+              }`}
+            >
+              <span>✨ Rédiger</span>
+            </button>
+
+            <button
+              onClick={() => openMediaManager('general')}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-900"
+            >
+              <span>📁 Médiathèque</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('team')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
+                activeTab === 'team'
+                  ? 'bg-teal text-ink shadow-md'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <span>👥 Équipe</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                activeTab === 'team' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
+              }`}>
+                {teamList.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('subscribers')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
+                activeTab === 'subscribers'
+                  ? 'bg-teal text-ink shadow-md'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <span>📬 Newsletter</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                activeTab === 'subscribers' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
+              }`}>
+                {subscribers.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('analytics')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === 'analytics'
+                  ? 'bg-teal text-ink shadow-md'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <span>📊 Statistiques</span>
+            </button>
+          </nav>
+
+          {/* User Profile & Actions */}
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              target="_blank"
+              className="text-xs text-slate-400 hover:text-teal transition flex items-center gap-1"
+            >
+              <span>🌐</span>
+              <span className="hidden sm:inline">Voir le site public</span>
+            </Link>
+
+            <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+
+            <div className="flex items-center gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-800">
+              <div className="h-6 w-6 rounded-lg bg-teal text-ink flex items-center justify-center font-bold text-[11px]">
+                AD
+              </div>
+              <div className="hidden md:block text-left">
+                <span className="block text-[11px] font-bold text-white leading-none">Rédaction 9G</span>
+                <span className="block text-[9px] text-teal font-mono">admin@9gmedias.cd</span>
+              </div>
+            </div>
+
+            <button
+              onClick={handleAdminLogout}
+              className="text-xs text-slate-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-900 transition"
+              title="Déconnexion"
+            >
+              🚪
+            </button>
+          </div>
+
         </div>
+      </header>
 
-        {/* TAB: ARTICLES */}
+      {/* Main Workspace Body */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8">
+        
+        {/* ========================================================================= */}
+        {/* TAB: ARTICLES & CONTENT LIST                                              */}
+        {/* ========================================================================= */}
         {activeTab === 'articles' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-800/60 p-4 rounded-xl border border-slate-800">
-              <input
-                type="text"
-                placeholder="Rechercher un article..."
-                value={searchTerm}
-                onChange={(e) => setSearchString(e.target.value)}
-                className="input input-sm input-bordered w-full sm:w-80 bg-slate-900 text-white border-slate-700"
-              />
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <span className="text-xs text-slate-400 font-semibold">Rubrique:</span>
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Top Toolbar */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-4 rounded-2xl border border-slate-800/80">
+              
+              {/* Search & Filter */}
+              <div className="flex flex-wrap items-center gap-3 flex-1">
+                <div className="relative min-w-[240px] flex-1 max-w-md">
+                  <span className="absolute left-3 top-2.5 text-slate-500 text-xs">🔍</span>
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Rechercher par titre, extrait ou auteur..."
+                    className="input input-sm input-bordered w-full pl-8 bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm('')}
+                      className="absolute right-3 top-2 text-slate-400 hover:text-white text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
                 <select
                   value={selectedRubric}
                   onChange={(e) => setSelectedRubric(e.target.value)}
-                  className="select select-sm bg-slate-900 text-white border-slate-700 w-full sm:w-auto"
+                  className="select select-sm select-bordered bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
                 >
-                  <option value="all">Toutes les rubriques</option>
-                  {RUBRICS.map((r) => (
-                    <option key={r.slug} value={r.slug}>
-                      {RUBRIC_LABELS[r.slug] || r.slug}
+                  <option value="all">Toutes les rubriques ({articles.length})</option>
+                  {Object.entries(RUBRIC_LABELS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
                     </option>
                   ))}
                 </select>
               </div>
+
+              {/* View Toggle & New Article CTA */}
+              <div className="flex items-center gap-2 justify-end">
+                <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800">
+                  <button
+                    onClick={() => setViewMode('cards')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                      viewMode === 'cards' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    🎴 Cartes
+                  </button>
+                  <button
+                    onClick={() => setViewMode('table')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                      viewMode === 'table' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    📑 Tableau
+                  </button>
+                </div>
+
+                <button
+                  onClick={handleOpenNew}
+                  className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl shadow-lg shadow-teal/10 px-4"
+                >
+                  ✨ Nouveau Sujet
+                </button>
+              </div>
+
             </div>
 
-            <div className="overflow-x-auto bg-slate-800/40 border border-slate-800 rounded-xl">
-              <table className="table w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-900 text-slate-400 uppercase text-[11px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Visuel & Titre</th>
-                    <th className="py-3 px-4">Rubrique</th>
-                    <th className="py-3 px-4">Auteur</th>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Format</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {filteredArticles.map((art) => (
-                    <tr key={art.id} className="hover:bg-slate-800/60 transition">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          {art.imageUrl ? (
-                            <img
-                              src={art.imageUrl}
-                              alt=""
-                              className="h-12 w-16 object-cover rounded-lg border border-white/10 shrink-0 bg-slate-800"
-                            />
-                          ) : (
-                            <div className="h-12 w-16 rounded-lg bg-slate-800 border border-white/5 flex items-center justify-center text-xs text-slate-500 shrink-0">
-                              9G
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <div className="font-semibold text-white line-clamp-1">{art.titleFr}</div>
-                            <div className="text-xs text-slate-400 truncate max-w-sm">{art.excerptFr}</div>
-                          </div>
+            {/* Content Display */}
+            {filteredArticles.length === 0 ? (
+              <div className="py-20 text-center bg-slate-900/30 rounded-2xl border border-slate-800/50">
+                <p className="text-4xl mb-3">📰</p>
+                <h3 className="text-base font-bold text-white">Aucun article ne correspond à votre recherche</h3>
+                <p className="text-xs text-slate-400 mt-1">Modifiez vos critères ou rédigez une nouvelle publication.</p>
+                <button
+                  onClick={() => {
+                    setSearchTerm('')
+                    setSelectedRubric('all')
+                  }}
+                  className="mt-4 btn btn-xs btn-outline text-teal border-teal/40 rounded-lg"
+                >
+                  Réinitialiser les filtres
+                </button>
+              </div>
+            ) : viewMode === 'cards' ? (
+              /* CARD VIEW */
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredArticles.map((art) => (
+                  <div
+                    key={art.id}
+                    className="group rounded-2xl border border-slate-800/80 bg-slate-900/70 hover:border-slate-700 transition overflow-hidden flex flex-col justify-between shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+                  >
+                    {/* Media Thumbnail */}
+                    <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
+                      {art.imageUrl ? (
+                        <img
+                          src={art.imageUrl}
+                          alt={art.titleFr}
+                          className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center bg-slate-950 text-slate-600 font-display text-2xl font-black">
+                          9G MÉDIA
                         </div>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="badge badge-sm bg-teal/20 text-teal border-teal/40 font-medium">
-                          {RUBRIC_LABELS[art.rubric] || art.rubric}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-xs whitespace-nowrap">{art.authorFr}</td>
-                      <td className="py-3 px-4 text-xs whitespace-nowrap">{art.publishedAt}</td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {art.youtubeUrl ? (
-                          <span className="rounded bg-red-950/80 border border-red-700/60 text-red-300 font-bold text-[10px] uppercase px-2 py-0.5 inline-flex items-center gap-1">
-                            <span>▶</span> YouTube
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 text-xs">Texte & Photos</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                        <Link
-                          to={`/lire/${art.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-xs bg-teal/20 text-teal hover:bg-teal hover:text-ink border-teal/30 font-semibold"
-                        >
-                          🌐 Voir
-                        </Link>
+                      )}
+
+                      {/* Video Badge */}
+                      {art.youtubeUrl && (
+                        <div className="absolute top-2.5 left-2.5 rounded-full bg-red-600/90 text-white px-2 py-0.5 text-[10px] font-bold flex items-center gap-1 shadow-md">
+                          <span>▶ Vidéo</span>
+                        </div>
+                      )}
+
+                      {/* Rubric Tag */}
+                      <div className="absolute bottom-2.5 left-2.5 rounded-lg bg-black/75 backdrop-blur-sm text-teal text-[10px] font-bold px-2 py-0.5 border border-teal/30">
+                        {RUBRIC_LABELS[art.rubric] || art.rubric}
+                      </div>
+                    </div>
+
+                    {/* Content Details */}
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="font-bold text-white text-sm line-clamp-2 leading-snug group-hover:text-teal transition">
+                          {art.titleFr}
+                        </h4>
+                        <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">
+                          {art.excerptFr || 'Aucun résumé renseigné.'}
+                        </p>
+                      </div>
+
+                      <div className="pt-4 mt-4 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                        <span className="truncate">{art.authorFr}</span>
+                        <span className="font-mono text-slate-500 shrink-0">{art.publishedAt}</span>
+                      </div>
+                    </div>
+
+                    {/* Card Actions Footer */}
+                    <div className="px-4 py-3 bg-slate-950/60 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                      <Link
+                        to={`/lire/${art.slug}`}
+                        target="_blank"
+                        className="text-xs text-slate-400 hover:text-white transition flex items-center gap-1"
+                      >
+                        <span>👁️</span>
+                        <span>Voir</span>
+                      </Link>
+
+                      <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleOpenEdit(art)}
-                          className="btn btn-xs bg-slate-700 hover:bg-slate-600 text-white border-none"
+                          className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-slate-200 border-none rounded-lg font-bold"
                         >
-                          ✏️ Modifier
+                          ✏️ Éditer
                         </button>
                         <button
                           onClick={() => handleDeleteArticle(art.id)}
-                          className="btn btn-xs bg-red-900/60 hover:bg-red-800 text-red-200 border-none"
+                          className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
                         >
                           🗑️
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    </div>
+
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* TABLE VIEW */
+              <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 overflow-hidden shadow-lg">
+                <div className="overflow-x-auto">
+                  <table className="table w-full text-left text-xs">
+                    <thead className="bg-slate-950 text-slate-400 uppercase font-bold border-b border-slate-800">
+                      <tr>
+                        <th className="py-3 px-4">Article</th>
+                        <th className="py-3 px-4">Rubrique</th>
+                        <th className="py-3 px-4">Auteur</th>
+                        <th className="py-3 px-4">Date</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {filteredArticles.map((art) => (
+                        <tr key={art.id} className="hover:bg-slate-800/40 transition">
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              {art.imageUrl ? (
+                                <img
+                                  src={art.imageUrl}
+                                  alt=""
+                                  className="h-10 w-16 object-cover rounded-lg border border-slate-800 shrink-0"
+                                />
+                              ) : (
+                                <div className="h-10 w-16 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-[10px] text-slate-500 font-bold shrink-0">
+                                  9G
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="font-bold text-white truncate max-w-sm">{art.titleFr}</p>
+                                {art.youtubeUrl && (
+                                  <span className="text-[10px] text-red-400 font-semibold flex items-center gap-1 mt-0.5">
+                                    ▶ Format Vidéo YouTube
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-slate-300">
+                            <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium">
+                              {RUBRIC_LABELS[art.rubric] || art.rubric}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-slate-400 truncate max-w-[120px]">{art.authorFr}</td>
+                          <td className="py-3 px-4 text-slate-500 font-mono">{art.publishedAt}</td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Link
+                                to={`/lire/${art.slug}`}
+                                target="_blank"
+                                className="btn btn-xs btn-ghost text-slate-400 hover:text-white"
+                                title="Voir"
+                              >
+                                👁️
+                              </Link>
+                              <button
+                                onClick={() => handleOpenEdit(art)}
+                                className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg"
+                              >
+                                ✏️ Éditer
+                              </button>
+                              <button
+                                onClick={() => handleDeleteArticle(art.id)}
+                                className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB: NO-CODE EDITOR (BEAUTIFUL 2-COLUMN SPLIT UX)                         */}
+        {/* ========================================================================= */}
+        {activeTab === 'editor' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Header bar with Back button & Save button */}
+            <div className="flex items-center justify-between bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('articles')}
+                  className="text-xs text-slate-400 hover:text-white font-bold flex items-center gap-1"
+                >
+                  ← Retour à la liste
+                </button>
+                <div className="h-4 w-px bg-slate-800" />
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>{editingId ? '✏️ Modifier l’Article' : '✨ Nouveau Sujet Rédactionnel'}</span>
+                  {editingId && <span className="text-[10px] font-mono text-teal">ID: {editingId}</span>}
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('articles')}
+                  className="btn btn-sm btn-ghost text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveArticle}
+                  className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 shadow-lg px-6 rounded-xl"
+                >
+                  💾 {editingId ? 'Enregistrer les Modifications' : 'Publier l’Article'}
+                </button>
+              </div>
+            </div>
+
+            {/* Split Screen Workspace */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              
+              {/* Left Column: Editor Controls */}
+              <form onSubmit={handleSaveArticle} className="lg:col-span-7 space-y-5">
+                
+                {/* Title */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                    Titre Principal de l’Article *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="Ex: Le fleuve Congo, moteur de la nouvelle économie panafricaine..."
+                    className="input input-bordered w-full bg-slate-900 text-white border-slate-700 text-base font-bold rounded-xl"
+                  />
+                </div>
+
+                {/* Slug & Rubric Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                      Rubrique 9G MÉDIA *
+                    </label>
+                    <select
+                      value={rubric}
+                      onChange={(e) => setRubric(e.target.value)}
+                      className="select select-bordered w-full bg-slate-900 text-white border-slate-700 text-xs rounded-xl"
+                    >
+                      {Object.entries(RUBRIC_LABELS).map(([k, label]) => (
+                        <option key={k} value={k}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                      Auteur / Signature
+                    </label>
+                    <input
+                      type="text"
+                      value={author}
+                      onChange={(e) => setAuthor(e.target.value)}
+                      placeholder="Ex: Rédaction 9G MÉDIA ou Dédé Tshibangu"
+                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700 text-xs rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                {/* COVER IMAGE: CLICKABLE TO OPEN MEDIA MANAGER */}
+                <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-xs font-bold text-slate-300 uppercase">
+                      🖼️ Image de Couverture Principale
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openMediaManager('cover')}
+                      className="text-xs text-teal hover:underline font-bold flex items-center gap-1"
+                    >
+                      <span>📁 Ouvrir le Gestionnaire</span>
+                    </button>
+                  </div>
+
+                  {imageUrl ? (
+                    <div
+                      onClick={() => openMediaManager('cover')}
+                      className="group relative cursor-pointer rounded-xl border border-teal/40 bg-slate-950 p-3 flex items-center gap-4 hover:border-teal transition hover:shadow-lg hover:shadow-teal/10"
+                    >
+                      <img
+                        src={imageUrl}
+                        alt="Couverture"
+                        className="h-20 w-32 object-cover rounded-lg border border-white/10 shrink-0 bg-slate-900 group-hover:scale-105 transition duration-300"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="rounded bg-teal/20 text-teal px-2 py-0.5 text-[10px] font-bold uppercase inline-block mb-1">
+                          ✓ Photo Active
+                        </span>
+                        <p className="text-xs text-slate-300 truncate font-mono">
+                          {imageUrl.startsWith('data:') ? 'Image locale importée' : imageUrl}
+                        </p>
+                        <p className="text-xs text-teal font-semibold mt-1.5 group-hover:underline">
+                          🔄 Cliquer pour changer dans le gestionnaire de photos →
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => openMediaManager('cover')}
+                      className="border-2 border-dashed border-teal/40 hover:border-teal bg-teal/5 hover:bg-teal/10 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group"
+                    >
+                      <span className="text-3xl group-hover:scale-110 transition">📁</span>
+                      <p className="text-xs font-bold text-teal">
+                        Cliquer ici pour choisir une photo (Gestionnaire de Médias)
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Photothèque panafricaine, portraits ou import depuis votre appareil
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* YOUTUBE VIDEO LINK (OPTIONAL) */}
+                <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold text-slate-300 uppercase flex items-center gap-1.5">
+                      <span>▶️ Vidéo YouTube Associée</span>
+                      <span className="text-[10px] font-normal text-slate-400">(Émissions, Documentaires, etc.)</span>
+                    </label>
+                    {youtubeUrl && (
+                      <span className="text-[10px] rounded bg-red-900/40 text-red-300 px-2 py-0.5 font-bold">
+                        Lien détecté
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="url"
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."
+                    className="input input-bordered w-full bg-slate-950 text-white border-slate-700 text-xs font-mono rounded-xl"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    La vidéo sera intégrée avec notre lecteur haute définition et s’affichera directement en tête de l’article.
+                  </p>
+                </div>
+
+                {/* Excerpt */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                    Résumé Court / Accroche
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={excerpt}
+                    onChange={(e) => setExcerpt(e.target.value)}
+                    placeholder="Une ou deux phrases pour donner envie de lire..."
+                    className="textarea textarea-bordered w-full bg-slate-900 text-white border-slate-700 text-xs rounded-xl"
+                  />
+                </div>
+
+                {/* Rich Content & Toolbar */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-300 uppercase">
+                      Corps Rédactionnel de l’Article *
+                    </label>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {body.trim().split(/\s+/).filter(Boolean).length} mots
+                    </span>
+                  </div>
+
+                  {/* Formatting Bar */}
+                  <div className="flex flex-wrap items-center gap-1.5 bg-slate-950 p-2 rounded-t-xl border border-slate-700 border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('bold')}
+                      className="btn btn-xs bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800"
+                      title="Gras"
+                    >
+                      B
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('italic')}
+                      className="btn btn-xs bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800 italic"
+                      title="Italique"
+                    >
+                      I
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('h2')}
+                      className="btn btn-xs bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800"
+                    >
+                      H2
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('quote')}
+                      className="btn btn-xs bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800"
+                    >
+                      " Citation
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('list')}
+                      className="btn btn-xs bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800"
+                    >
+                      • Liste
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('link')}
+                      className="btn btn-xs bg-slate-900 text-blue-300 border-slate-700 hover:bg-slate-800"
+                    >
+                      🔗 Lien
+                    </button>
+
+                    <div className="h-4 w-px bg-slate-800 mx-1" />
+
+                    {/* Open Media Manager Button */}
+                    <button
+                      type="button"
+                      onClick={() => openMediaManager('article_body')}
+                      className="btn btn-xs bg-teal/20 text-teal border-teal/40 hover:bg-teal hover:text-ink font-bold"
+                    >
+                      🖼️ Insérer Photo (Gestionnaire)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('youtube')}
+                      className="btn btn-xs bg-slate-900 text-red-400 border-slate-700 hover:bg-slate-800"
+                    >
+                      ▶️ Vidéo
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={12}
+                    required
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    placeholder="Rédigez ici votre article ou reportage...&#10;&#10;Vous pouvez utiliser les boutons ci-dessus pour insérer des sous-titres, des citations, des photos ou formater votre texte."
+                    className="textarea textarea-bordered w-full bg-slate-900 text-white border-slate-700 text-sm leading-relaxed rounded-b-xl rounded-t-none font-sans"
+                  />
+                </div>
+
+              </form>
+
+              {/* Right Column: Live Reader Preview */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="sticky top-20 bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <span>👁️</span>
+                      <span>Aperçu Public en Direct</span>
+                    </span>
+                    <span className="text-[10px] rounded bg-teal/20 text-teal px-2 py-0.5 font-bold">
+                      9G MÉDIA Reader
+                    </span>
+                  </div>
+
+                  {/* Preview Container */}
+                  <div className="space-y-4">
+                    {/* Media Display in preview */}
+                    {youtubeUrl ? (
+                      <div className="rounded-xl overflow-hidden border border-white/10 shadow-lg">
+                        <YouTubePlayer url={youtubeUrl} title={title || 'Aperçu Vidéo'} />
+                      </div>
+                    ) : imageUrl ? (
+                      <div className="rounded-xl overflow-hidden aspect-video border border-white/10 shadow-lg">
+                        <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+                      </div>
+                    ) : null}
+
+                    <div>
+                      <span className="inline-block rounded-lg bg-teal/10 text-teal border border-teal/20 px-2 py-0.5 text-[10px] font-bold uppercase mb-2">
+                        {RUBRIC_LABELS[rubric] || rubric}
+                      </span>
+                      <h3 className="text-lg font-display font-black text-white leading-snug">
+                        {title || 'Titre de votre article...'}
+                      </h3>
+                      <p className="text-xs text-slate-400 font-mono mt-1">
+                        Par {author} · {new Date().toLocaleDateString('fr-FR')}
+                      </p>
+                    </div>
+
+                    {excerpt && (
+                      <div className="p-3 rounded-xl bg-slate-950/80 border-l-2 border-teal text-xs text-slate-300 italic">
+                        {excerpt}
+                      </div>
+                    )}
+
+                    <div className="max-h-60 overflow-y-auto pr-1 text-xs text-slate-300 leading-relaxed whitespace-pre-line space-y-2">
+                      {body || 'Le contenu de votre publication apparaîtra ici en temps réel au fil de votre rédaction...'}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
             </div>
           </div>
         )}
 
-        {/* TAB: SUBSCRIBERS & NEWSLETTER */}
-        {activeTab === 'subscribers' && (
-          <div className="space-y-8">
-            {/* Top Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-700">
-                <p className="text-xs uppercase text-slate-400 font-bold">Total Abonnés Inscrits</p>
-                <p className="text-3xl font-bold text-teal mt-1">{subscribers.length}</p>
-                <p className="text-xs text-slate-400 mt-1">Actifs dans la base de données</p>
-              </div>
-              <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-700">
-                <p className="text-xs uppercase text-slate-400 font-bold">Campagnes Diffusées</p>
-                <p className="text-3xl font-bold text-amber-400 mt-1">{campaigns.length}</p>
-                <p className="text-xs text-slate-400 mt-1">Diffusions archivées</p>
-              </div>
-              <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-700">
-                <p className="text-xs uppercase text-slate-400 font-bold">Taux d’Ouverture Estimé</p>
-                <p className="text-3xl font-bold text-emerald-400 mt-1">48.2%</p>
-                <p className="text-xs text-slate-400 mt-1">Engagement communautaire élevé</p>
-              </div>
-            </div>
+        {/* ========================================================================= */}
+        {/* TAB: TEAM MANAGEMENT                                                      */}
+        {/* ========================================================================= */}
+        {activeTab === 'team' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              
+              {/* Left Column: Team Member Grid */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-base font-bold text-white">Équipe Éditoriale & Technique ({teamList.length})</h3>
+                    <p className="text-xs text-slate-400">Journalistes, reporters, présentateurs et direction.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenNewMember}
+                    className="btn btn-xs bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-lg"
+                  >
+                    ➕ Ajouter un membre
+                  </button>
+                </div>
 
-            {/* Subscriber Database Management & Export */}
-            <div className="bg-slate-800/60 p-6 rounded-2xl border border-slate-800 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-700 pb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {teamList.map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 flex items-center justify-between gap-3 shadow-md hover:border-slate-700 transition"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={m.photoUrl}
+                          alt={m.name}
+                          className="h-12 w-12 rounded-xl object-cover border border-white/10 shrink-0 bg-slate-950"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-white text-xs truncate">{m.name}</p>
+                          <p className="text-[11px] text-teal truncate">{m.role}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleEditMember(m)}
+                          className="btn btn-xs btn-ghost text-slate-300 hover:text-white"
+                          title="Modifier"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          onClick={() => handleDeleteMember(m.id)}
+                          className="btn btn-xs btn-ghost text-slate-500 hover:text-red-400"
+                          title="Supprimer"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Column: Member Add/Edit Form */}
+              <form
+                onSubmit={handleSaveMember}
+                className="lg:col-span-5 bg-slate-900/60 p-6 rounded-2xl border border-slate-800 space-y-4 h-fit"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <h4 className="font-bold text-white text-sm">
+                    {editingMemberId ? '✏️ Modifier le Membre' : '➕ Nouveau Membre'}
+                  </h4>
+                  {editingMemberId && (
+                    <button
+                      type="button"
+                      onClick={handleOpenNewMember}
+                      className="text-[11px] text-slate-400 hover:text-white"
+                    >
+                      Annuler
+                    </button>
+                  )}
+                </div>
+
                 <div>
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    <span>👥 Base de Données des Abonnés</span>
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Liste complète des adresses e-mails inscrites depuis le site web et formulaires.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={exportSubscribersCSV}
-                    className="btn btn-sm bg-slate-700 text-white hover:bg-slate-600 border-none flex items-center gap-1.5"
-                  >
-                    <span>📥 Exporter CSV</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={exportSubscribersJSON}
-                    className="btn btn-sm bg-slate-700 text-white hover:bg-slate-600 border-none flex items-center gap-1.5"
-                  >
-                    <span>📥 Exporter JSON</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Add Subscriber Form & Search Bar */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                <form
-                  onSubmit={handleAddSubscriberSubmit}
-                  className="lg:col-span-7 flex flex-wrap sm:flex-nowrap gap-2"
-                >
-                  <input
-                    type="email"
-                    required
-                    value={newSubEmail}
-                    onChange={(e) => setNewSubEmail(e.target.value)}
-                    placeholder="Ajouter un email (ex: contact@entreprise.cd)"
-                    className="input input-sm input-bordered flex-1 bg-slate-900 text-white border-slate-700"
-                  />
-                  <select
-                    value={newSubSource}
-                    onChange={(e) => setNewSubSource(e.target.value)}
-                    className="select select-sm bg-slate-900 text-white border-slate-700"
-                  >
-                    <option value="CMS Manuel">Source : Manuel</option>
-                    <option value="Partenaire">Partenaire</option>
-                    <option value="Diaspora VIP">Diaspora VIP</option>
-                  </select>
-                  <button
-                    type="submit"
-                    className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 whitespace-nowrap"
-                  >
-                    ➕ Ajouter
-                  </button>
-                </form>
-
-                <div className="lg:col-span-5">
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                    Nom Complet *
+                  </label>
                   <input
                     type="text"
-                    value={subSearch}
-                    onChange={(e) => setSubSearch(e.target.value)}
-                    placeholder="Filtrer les abonnés..."
-                    className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
+                    required
+                    value={memberName}
+                    onChange={(e) => setMemberName(e.target.value)}
+                    placeholder="Ex: Dédé Tshibangu"
+                    className="input input-sm input-bordered w-full bg-slate-950 text-white border-slate-700 rounded-xl"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                    Fonction / Rôle *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={memberRole}
+                    onChange={(e) => setMemberRole(e.target.value)}
+                    placeholder="Ex: Rédacteur en chef & Présentateur"
+                    className="input input-sm input-bordered w-full bg-slate-950 text-white border-slate-700 rounded-xl"
+                  />
+                </div>
+
+                {/* Team Member Photo with Media Manager */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-300 uppercase">
+                      Photo du Membre
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openMediaManager('team_photo')}
+                      className="text-[11px] text-teal hover:underline font-bold"
+                    >
+                      📁 Choisir dans le Gestionnaire
+                    </button>
+                  </div>
+
+                  <div
+                    onClick={() => openMediaManager('team_photo')}
+                    className="cursor-pointer rounded-xl border border-slate-700 hover:border-teal bg-slate-950 p-2.5 flex items-center gap-3 transition"
+                  >
+                    <img
+                      src={memberPhotoUrl || '/equipe/dede-tshibangu.jpeg'}
+                      alt=""
+                      className="h-10 w-10 rounded-lg object-cover border border-white/10 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] text-slate-300 truncate font-mono">
+                        {memberPhotoUrl || '/equipe/dede-tshibangu.jpeg'}
+                      </p>
+                      <p className="text-[10px] text-teal font-medium">Cliquer pour changer la photo</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                    Biographie (Optionnelle)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={memberBio}
+                    onChange={(e) => setMemberBio(e.target.value)}
+                    placeholder="Quelques lignes sur son parcours et ses réalisations..."
+                    className="textarea textarea-bordered w-full bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl shadow-lg mt-2"
+                >
+                  {editingMemberId ? 'Enregistrer les Modifications' : 'Ajouter à l’Équipe 9G'}
+                </button>
+              </form>
+
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB: SUBSCRIBERS & NEWSLETTER STUDIO                                      */}
+        {/* ========================================================================= */}
+        {activeTab === 'subscribers' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Overview Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">
+                  Abonnés Enregistrés
+                </span>
+                <span className="font-display font-black text-2xl text-teal mt-1 block">
+                  {subscribers.length}
+                </span>
+                <span className="text-[10px] text-slate-500 mt-1 block">Base d’audience vérifiée</span>
               </div>
 
-              {/* Subscribers Table */}
-              <div className="overflow-x-auto bg-slate-900 rounded-xl border border-slate-800">
-                <table className="table w-full text-left text-xs text-slate-300">
-                  <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider">
-                    <tr>
-                      <th className="py-3 px-4">Adresse E-mail</th>
-                      <th className="py-3 px-4">Source</th>
-                      <th className="py-3 px-4">Date d'inscription</th>
-                      <th className="py-3 px-4">Statut</th>
-                      <th className="py-3 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800">
-                    {filteredSubscribers.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-6 text-center text-slate-500 italic">
-                          Aucun abonné trouvé.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredSubscribers.map((sub) => (
-                        <tr key={sub.id} className="hover:bg-slate-800/40">
-                          <td className="py-3 px-4 font-mono font-medium text-white">{sub.email}</td>
-                          <td className="py-3 px-4">
-                            <span className="badge badge-xs bg-slate-800 text-teal border border-teal/20">
-                              {sub.source}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-slate-400">
-                            {new Date(sub.subscribedAt).toLocaleDateString('fr-FR', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                              Actif
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSubscriberClick(sub.id)}
-                              className="btn btn-xs bg-red-900/40 hover:bg-red-800 text-red-200 border-none"
-                              title="Supprimer"
-                            >
-                              🗑️
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">
+                  Campagnes Diffusées
+                </span>
+                <span className="font-display font-black text-2xl text-white mt-1 block">
+                  {campaigns.length}
+                </span>
+                <span className="text-[10px] text-slate-500 mt-1 block">Lettres d’information transmises</span>
+              </div>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">
+                  Exports Disponibles
+                </span>
+                <div className="flex gap-2 mt-2">
+                  <button
+                    onClick={exportSubscribersCSV}
+                    className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg font-bold"
+                  >
+                    📥 Export CSV
+                  </button>
+                  <button
+                    onClick={exportSubscribersJSON}
+                    className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg font-bold"
+                  >
+                    📥 Export JSON
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Newsletter Composer & Sender */}
-            <div className="bg-slate-800/60 p-6 rounded-2xl border border-slate-800 space-y-6">
-              <div className="border-b border-slate-700 pb-4">
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <span>✉️ Rédiger & Diffuser une Newsletter Directe</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Rédigez et envoyez un e-mail officiel 9G MÉDIA directement à tous les {subscribers.length} abonnés.
-                </p>
-              </div>
+            {/* Newsletter Dispatch Studio */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <span>📨 Studio d’Envoi de Newsletter</span>
+                <span className="text-[11px] font-mono rounded bg-teal/20 text-teal px-2 py-0.5 font-bold">
+                  {subscribers.length} destinataires
+                </span>
+              </h3>
 
               <form onSubmit={handleSendNewsletterSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
                     <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                      Objet de l'e-mail *
+                      Objet de l’E-mail *
                     </label>
                     <input
                       type="text"
                       required
                       value={nlSubject}
                       onChange={(e) => setNlSubject(e.target.value)}
-                      placeholder="Ex: 9G Hebdo : Kinshasa innove, l'Afrique avance"
-                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700 text-sm"
+                      placeholder="Ex: 9G MÉDIA — Les 3 reportages de la semaine à ne pas manquer"
+                      className="input input-bordered w-full bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
                     />
                   </div>
+
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Modèle</label>
+                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                      Format de la Lettre
+                    </label>
                     <select
                       value={nlTemplate}
                       onChange={(e) => setNlTemplate(e.target.value)}
-                      className="select select-bordered w-full bg-slate-900 text-white border-slate-700 text-sm"
+                      className="select select-bordered w-full bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
                     >
                       <option value="Hebdomadaire Panafricain">Hebdomadaire Panafricain</option>
                       <option value="Flash Info Kinshasa">Flash Info Kinshasa</option>
@@ -991,666 +1533,170 @@ export function CmsDashboardPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                    Texte de prévisualisation (inbox)
+                    Texte de prévisualisation (Inbox preview)
                   </label>
                   <input
                     type="text"
                     value={nlPreview}
                     onChange={(e) => setNlPreview(e.target.value)}
-                    placeholder="Aperçu affiché dans la boîte de réception des lecteurs..."
-                    className="input input-bordered w-full bg-slate-900 text-white border-slate-700 text-sm"
+                    placeholder="Aperçu visible dans la boîte de messagerie du destinataire..."
+                    className="input input-bordered w-full bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold text-slate-300 uppercase">
-                      Contenu de la Newsletter (Markdown & Liens supportés) *
-                    </label>
-                    <span className="text-[11px] text-teal">Destinataires : {subscribers.length} abonnés</span>
-                  </div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
+                    Contenu Rédactionnel de la Newsletter *
+                  </label>
                   <textarea
-                    rows={8}
+                    rows={6}
                     required
                     value={nlBody}
                     onChange={(e) => setNlBody(e.target.value)}
-                    placeholder="Chers lecteurs et amis de 9G MÉDIA,&#10;&#10;Cette semaine, notre rédaction vous emmène à la découverte des initiatives qui changent la RDC et le continent africain...&#10;&#10;1. Le fleuve Congo, artère logistique&#10;2. Plateau des jeunes : 3 talents à suivre&#10;&#10;À très bientôt sur www.9gmedia.com"
-                    className="textarea textarea-bordered w-full bg-slate-900 text-white border-slate-700 text-sm font-sans leading-relaxed"
+                    placeholder="Chers lecteurs de 9G MÉDIA,&#10;&#10;Cette semaine à Kinshasa et sur le continent...&#10;&#10;1. Le fleuve Congo en grand format&#10;2. Entretien exclusif sur le Plateau des Jeunes&#10;&#10;Découvrez tous les reportages sur https://9gmedia.com"
+                    className="textarea textarea-bordered w-full bg-slate-950 text-white border-slate-700 text-xs leading-relaxed rounded-xl font-sans"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                  <span className="text-xs text-slate-400">
-                    Les désinscriptions sont gérées automatiquement en bas de chaque e-mail selon les normes RGPD / CNIL.
+                  <span className="text-[11px] text-slate-500">
+                    Les liens de désinscription et conformités légales sont appliqués automatiquement.
                   </span>
                   <button
                     type="submit"
                     disabled={isSendingNl}
-                    className="btn bg-teal text-ink font-bold border-none hover:bg-teal/80 shadow-lg px-6"
+                    className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl px-6 shadow-lg"
                   >
-                    {isSendingNl ? 'Envoi en cours...' : `📨 Diffuser la Newsletter (${subscribers.length} abonnés)`}
+                    {isSendingNl ? 'Envoi en cours...' : `✉️ Diffuser à ${subscribers.length} abonnés`}
                   </button>
                 </div>
               </form>
-
-              {/* Campaign History */}
-              {campaigns.length > 0 && (
-                <div className="mt-8 pt-6 border-t border-slate-700">
-                  <h4 className="text-sm font-bold text-slate-300 mb-3">Historique des Campagnes Envoyées</h4>
-                  <div className="space-y-2">
-                    {campaigns.map((camp) => (
-                      <div
-                        key={camp.id}
-                        className="rounded-lg bg-slate-900 p-3.5 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-white text-sm">{camp.subject}</p>
-                          <p className="text-slate-400 mt-0.5">{camp.previewText}</p>
-                        </div>
-                        <div className="text-right sm:text-right shrink-0">
-                          <span className="text-teal font-semibold">
-                            {camp.recipientsCount} destinataires
-                          </span>
-                          <p className="text-[10px] text-slate-500">
-                            {new Date(camp.sentAt).toLocaleDateString('fr-FR', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
-          </div>
-        )}
 
-        {/* TAB: TEAM MANAGEMENT */}
-        {activeTab === 'team' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-white">Membres Actuels ({teamList.length})</h2>
-                <button
-                  type="button"
-                  onClick={handleOpenNewMember}
-                  className="btn btn-xs bg-teal text-ink border-none hover:bg-teal/80 font-bold"
-                >
-                  ➕ Ajouter un Membre
-                </button>
+            {/* Subscriber Database Table */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h4 className="font-bold text-white text-sm">Liste des Abonnés</h4>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={subSearch}
+                    onChange={(e) => setSubSearch(e.target.value)}
+                    placeholder="Filtrer un e-mail..."
+                    className="input input-xs input-bordered bg-slate-950 text-white border-slate-700 rounded-lg"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-3">
-                {teamList.map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:border-slate-700 transition"
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={m.photoUrl}
-                        alt={m.name}
-                        className="h-12 w-12 rounded-full object-cover border border-teal/40"
-                      />
-                      <div>
-                        <h4 className="font-bold text-white text-sm">{m.name}</h4>
-                        <p className="text-xs text-teal font-medium">{m.role}</p>
-                        {m.bio ? <p className="text-[11px] text-slate-400 truncate max-w-sm mt-0.5">{m.bio}</p> : null}
-                      </div>
+              {/* Quick Add Subscriber Form */}
+              <form onSubmit={handleAddSubscriberSubmit} className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  value={newSubEmail}
+                  onChange={(e) => setNewSubEmail(e.target.value)}
+                  placeholder="Ajouter manuellement un e-mail..."
+                  className="input input-sm input-bordered flex-1 bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl"
+                >
+                  ➕ Ajouter
+                </button>
+              </form>
+
+              <div className="max-h-64 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl">
+                {filteredSubscribers.map((s) => (
+                  <div key={s.id} className="p-2.5 flex items-center justify-between gap-2 text-xs bg-slate-950/40">
+                    <div>
+                      <p className="font-bold text-white">{s.email}</p>
+                      <p className="text-[10px] text-slate-500 font-mono">
+                        Inscrit le {new Date(s.subscribedAt).toLocaleDateString('fr-FR')} via {s.source}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleEditMember(m)}
-                        className="btn btn-xs bg-slate-700 hover:bg-slate-600 text-white border-none"
-                      >
-                        Modifier
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMember(m.id)}
-                        className="btn btn-xs bg-red-900/60 hover:bg-red-800 text-red-200 border-none"
-                      >
-                        🗑️
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleDeleteSubscriberClick(s.id)}
+                      className="text-slate-500 hover:text-red-400 text-xs p-1"
+                      title="Supprimer"
+                    >
+                      🗑️
+                    </button>
                   </div>
                 ))}
               </div>
             </div>
 
-            <form
-              onSubmit={handleSaveMember}
-              className="lg:col-span-5 bg-slate-800/60 p-5 rounded-2xl border border-slate-800 space-y-4 h-fit"
-            >
-              <h3 className="font-bold text-white text-base pb-2 border-b border-slate-700">
-                {editingMemberId ? '✏️ Modifier le Membre' : '➕ Nouveau Membre de l’Équipe'}
-              </h3>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Nom Complet *</label>
-                <input
-                  type="text"
-                  required
-                  value={memberName}
-                  onChange={(e) => setMemberName(e.target.value)}
-                  placeholder="Ex: Dédé Tshibangu"
-                  className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Rôle / Titre *</label>
-                <input
-                  type="text"
-                  required
-                  value={memberRole}
-                  onChange={(e) => setMemberRole(e.target.value)}
-                  placeholder="Ex: Journaliste Reporter d’Images"
-                  className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Photo (Chemin ou URL)</label>
-                <input
-                  type="text"
-                  value={memberPhotoUrl}
-                  onChange={(e) => setMemberPhotoUrl(e.target.value)}
-                  placeholder="/equipe/nom.jpeg ou URL https://..."
-                  className="input input-sm input-bordered w-full bg-slate-900 text-white border-slate-700"
-                />
-                <div className="flex gap-2 mt-2">
-                  {['dede-tshibangu.jpeg', 'david-kivuvu.jpeg', 'jonathan-lumbala.jpeg'].map((file) => (
-                    <button
-                      key={file}
-                      type="button"
-                      onClick={() => setMemberPhotoUrl(`/equipe/${file}`)}
-                      className="text-[10px] bg-slate-800 text-teal px-2 py-0.5 rounded border border-slate-700 hover:bg-slate-700"
-                    >
-                      {file.split('.')[0]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Biographie / Expérience</label>
-                <textarea
-                  rows={3}
-                  value={memberBio}
-                  onChange={(e) => setMemberBio(e.target.value)}
-                  placeholder="Présentation succinte..."
-                  className="textarea textarea-sm textarea-bordered w-full bg-slate-900 text-white border-slate-700"
-                />
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                {editingMemberId ? (
-                  <button
-                    type="button"
-                    onClick={handleOpenNewMember}
-                    className="btn btn-sm btn-ghost text-slate-400 flex-1"
-                  >
-                    Annuler
-                  </button>
-                ) : null}
-                <button type="submit" className="btn btn-sm bg-teal text-ink border-none font-bold hover:bg-teal/80 flex-1">
-                  💾 Enregistrer
-                </button>
-              </div>
-            </form>
           </div>
         )}
 
-        {/* TAB: ANALYTICS */}
+        {/* ========================================================================= */}
+        {/* TAB: AUDIENCE & ANALYTICS                                                 */}
+        {/* ========================================================================= */}
         {activeTab === 'analytics' && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-in fade-in duration-150">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-800">
-                <p className="text-xs uppercase text-slate-400 font-bold">Total Vues d'Articles</p>
-                <p className="text-3xl font-bold text-teal mt-2">{totalViews.toLocaleString()}</p>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">
+                  Vues Cumulées
+                </span>
+                <span className="font-display font-black text-3xl text-teal mt-1 block">
+                  {totalViews.toLocaleString()}
+                </span>
+                <span className="text-xs text-teal mt-1 block font-semibold">+18.4% ce mois-ci</span>
               </div>
-              <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-800">
-                <p className="text-xs uppercase text-slate-400 font-bold">Total Clics Engagement</p>
-                <p className="text-3xl font-bold text-teal mt-2">{totalClicks.toLocaleString()}</p>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">
+                  Interactions & Partages
+                </span>
+                <span className="font-display font-black text-3xl text-white mt-1 block">
+                  {totalClicks.toLocaleString()}
+                </span>
+                <span className="text-xs text-slate-400 mt-1 block">Lectures intégrales et partages</span>
               </div>
-              <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-800">
-                <p className="text-xs uppercase text-slate-400 font-bold">Taux de Clic Moyen (CTR)</p>
-                <p className="text-3xl font-bold text-amber-400 mt-2">
-                  {totalViews > 0 ? ((totalClicks / totalViews) * 100).toFixed(1) : 0}%
-                </p>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">
+                  Publications Actives
+                </span>
+                <span className="font-display font-black text-3xl text-white mt-1 block">
+                  {articles.length}
+                </span>
+                <span className="text-xs text-slate-400 mt-1 block">Articles et reportages en ligne</span>
               </div>
             </div>
 
-            <div className="bg-slate-800/40 border border-slate-800 rounded-xl overflow-hidden">
-              <div className="p-4 border-b border-slate-800 font-bold text-slate-200">
-                📈 Performance détaillée par Article & Rubrique
-              </div>
-              <table className="table w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-900 text-slate-400 uppercase text-[11px]">
-                  <tr>
-                    <th className="py-3 px-4">Titre d'Article / Émission</th>
-                    <th className="py-3 px-4">Rubrique</th>
-                    <th className="py-3 px-4">Nombre de Vues</th>
-                    <th className="py-3 px-4">Nombre de Clics</th>
-                    <th className="py-3 px-4">CTR (%)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {analyticsData.map((stat) => (
-                    <tr key={stat.id} className="hover:bg-slate-800/60">
-                      <td className="py-3 px-4 font-semibold text-white">{stat.title}</td>
-                      <td className="py-3 px-4 text-xs">{stat.rubric}</td>
-                      <td className="py-3 px-4 text-slate-300">{stat.views}</td>
-                      <td className="py-3 px-4 font-bold text-teal">{stat.clicks}</td>
-                      <td className="py-3 px-4 text-amber-400 font-semibold">
-                        {((stat.clicks / stat.views) * 100).toFixed(1)}%
-                      </td>
+            {/* Articles Performance Table */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+              <h3 className="font-bold text-white text-base">Performance Détaillée par Article</h3>
+              <div className="overflow-x-auto">
+                <table className="table w-full text-left text-xs">
+                  <thead className="bg-slate-950 text-slate-400 uppercase font-bold border-b border-slate-800">
+                    <tr>
+                      <th className="py-2.5 px-3">Titre de la publication</th>
+                      <th className="py-2.5 px-3">Rubrique</th>
+                      <th className="py-2.5 px-3">Vues</th>
+                      <th className="py-2.5 px-3">Engagement</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {analyticsData.map((d) => (
+                      <tr key={d.id} className="hover:bg-slate-800/40">
+                        <td className="py-2.5 px-3 font-semibold text-white max-w-sm truncate">{d.title}</td>
+                        <td className="py-2.5 px-3 text-slate-400">{d.rubric}</td>
+                        <td className="py-2.5 px-3 font-mono text-teal font-bold">{d.views}</td>
+                        <td className="py-2.5 px-3 font-mono text-slate-300">{d.clicks}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
 
-        {/* TAB: EDITOR */}
-        {activeTab === 'editor' && (
-          <form onSubmit={handleSaveArticle} className="bg-slate-800/60 p-6 rounded-2xl border border-slate-800 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-700 pb-4">
-              <h2 className="text-xl font-bold text-white">
-                {editingId ? '✏️ Modifier l’Article' : '✍️ Créer un Nouvel Article / Vidéo'}
-              </h2>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveEditorTab('write')}
-                  className={`btn btn-xs ${activeEditorTab === 'write' ? 'btn-teal bg-teal text-ink' : 'btn-ghost text-slate-400'}`}
-                >
-                  Mode Édition
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveEditorTab('preview')}
-                  className={`btn btn-xs ${activeEditorTab === 'preview' ? 'btn-teal bg-teal text-ink' : 'btn-ghost text-slate-400'}`}
-                >
-                  Aperçu en Direct
-                </button>
-              </div>
-            </div>
-
-            {activeEditorTab === 'write' ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Titre de l’Article *</label>
-                    <input
-                      type="text"
-                      required
-                      value={title}
-                      onChange={(e) => handleTitleChange(e.target.value)}
-                      placeholder="Ex: Récapitulatif de la semaine — Spécial Kinshasa"
-                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">URL Simplifiée (Slug)</label>
-                    <input
-                      type="text"
-                      required
-                      value={slug}
-                      onChange={(e) => setSlug(e.target.value)}
-                      placeholder="ex: recap-semaine-kinshasa"
-                      className="input input-bordered w-full bg-slate-900 text-slate-300 border-slate-700"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Rubrique *</label>
-                    <select
-                      value={rubric}
-                      onChange={(e) => setRubric(e.target.value)}
-                      className="select select-bordered w-full bg-slate-900 text-white border-slate-700"
-                    >
-                      {RUBRICS.map((r) => (
-                        <option key={r.slug} value={r.slug}>
-                          {RUBRIC_LABELS[r.slug] || r.slug}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Auteur</label>
-                    <input
-                      type="text"
-                      value={author}
-                      onChange={(e) => setAuthor(e.target.value)}
-                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Teinte de Couverture</label>
-                    <select
-                      value={coverTone}
-                      onChange={(e) => setCoverTone(e.target.value)}
-                      className="select select-bordered w-full bg-slate-900 text-white border-slate-700"
-                    >
-                      <option value="teal">Teal (Média Standard)</option>
-                      <option value="forest">Forest (Kinshasa Vert)</option>
-                      <option value="gold">Gold (Culture & Jeunes)</option>
-                      <option value="river">River (Fleuve Congo)</option>
-                      <option value="earth">Earth (Portrait & Terre)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-teal uppercase mb-1">
-                      ▶️ Lien Vidéo YouTube (Documentaire, Portrait, Émission...)
-                    </label>
-                    <input
-                      type="url"
-                      value={youtubeUrl}
-                      onChange={(e) => setYoutubeUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
-                      className="input input-bordered w-full bg-slate-900 text-white border-teal/40"
-                    />
-                    {youtubeUrl ? (
-                      <p className="text-[11px] text-red-400 mt-1 flex items-center gap-1 font-medium">
-                        ✓ Format Vidéo Actif : le lecteur YouTube s'affichera en tête d'article.
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Optionnel — Laissez vide pour un article ou enquête 100% texte & photos.
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-slate-300 uppercase">
-                        🖼️ Image de Couverture Principale *
-                      </label>
-                      <span className="text-[10px] text-teal font-medium">Banque Panafricaine</span>
-                    </div>
-                    <input
-                      type="url"
-                      value={imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="https://images.unsplash.com/..."
-                      className="input input-bordered w-full bg-slate-900 text-white border-slate-700 text-xs font-mono"
-                    />
-                    {/* Instant African Photo Presets */}
-                    <div className="mt-2 flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] text-slate-400 font-semibold uppercase">Presets 1-clic :</span>
-                      {IMAGE_PRESETS.map((p) => (
-                        <button
-                          key={p.name}
-                          type="button"
-                          onClick={() => {
-                            setImageUrl(p.url)
-                            showToast(`Photo "${p.name}" appliquée !`)
-                          }}
-                          className="text-[10px] rounded bg-slate-800 hover:bg-teal hover:text-ink text-slate-300 px-2 py-0.5 border border-slate-700 transition"
-                        >
-                          📸 {p.name}
-                        </button>
-                      ))}
-                    </div>
-                    {imageUrl && (
-                      <div className="mt-2 flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-slate-800">
-                        <img src={imageUrl} alt="" className="h-10 w-16 object-cover rounded border border-white/10 shrink-0" />
-                        <span className="text-[11px] text-slate-300 truncate">Aperçu sélectionné</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Résumé Court (Extrait)</label>
-                  <input
-                    type="text"
-                    value={excerpt}
-                    onChange={(e) => setExcerpt(e.target.value)}
-                    placeholder="Une à deux phrases d'introduction..."
-                    className="input input-bordered w-full bg-slate-900 text-white border-slate-700"
-                  />
-                </div>
-
-                {/* Formatter Toolbar with Dedicated Image & Media Helpers */}
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-2.5 rounded-t-xl border border-slate-700 border-b-0">
-                    <span className="text-xs text-slate-400 font-bold uppercase">Barre d'outils Rédaction No-Code :</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('bold')}
-                        className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      >
-                        <b>B</b> Gras
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('italic')}
-                        className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      >
-                        <i>I</i> Italique
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('h2')}
-                        className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      >
-                        📌 Titre H2
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('quote')}
-                        className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      >
-                        💬 Citation
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('list')}
-                        className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      >
-                        📋 Liste à puces
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('link')}
-                        className="btn btn-xs bg-slate-800 text-blue-300 border-slate-700 hover:bg-slate-700"
-                      >
-                        🔗 Lien
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowImageDialog(true)}
-                        className="btn btn-xs bg-teal/20 text-teal border-teal/40 hover:bg-teal/30 font-bold"
-                      >
-                        🖼️ Insérer Image...
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => insertFormatting('youtube')}
-                        className="btn btn-xs bg-slate-800 text-red-400 border-slate-700 hover:bg-slate-700"
-                      >
-                        ▶️ Vidéo YouTube
-                      </button>
-                    </div>
-                  </div>
-                  <textarea
-                    required
-                    rows={12}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    placeholder="Rédigez votre article... Utilisez les boutons ci-dessus pour insérer du gras, des titres, des images ou des citations."
-                    className="textarea textarea-bordered w-full bg-slate-900 text-white border-slate-700 rounded-t-none font-mono text-sm leading-relaxed"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="bg-slate-900 p-6 sm:p-8 rounded-xl border border-slate-700 space-y-6">
-                <div className="flex items-center gap-2">
-                  <span className="badge bg-teal text-ink font-bold uppercase">{RUBRIC_LABELS[rubric] || rubric}</span>
-                  {youtubeUrl && (
-                    <span className="badge bg-red-600 text-white font-bold uppercase text-[10px]">
-                      ▶ Vidéo Attachée
-                    </span>
-                  )}
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-white">{title || 'Titre de l’article'}</h2>
-                <p className="text-xs text-slate-400">
-                  Par <span className="text-slate-200">{author}</span> · {new Date().toLocaleDateString('fr-FR')}
-                </p>
-                {youtubeUrl && (
-                  <div className="space-y-2">
-                    <YouTubePlayer url={youtubeUrl} title={title} />
-                    <p className="text-xs text-slate-400 italic">Lecteur Vidéo YouTube intégré</p>
-                  </div>
-                )}
-                {imageUrl && (
-                  <img src={imageUrl} alt="Aperçu" className="w-full max-h-96 object-cover rounded-xl border border-slate-800 shadow" />
-                )}
-                <div className="border-t border-slate-800 pt-6">
-                  <BodyText text={body || 'Corps de l’article...'} className="text-slate-200" />
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between border-t border-slate-700 pt-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isPublished}
-                  onChange={(e) => setIsPublished(e.target.checked)}
-                  className="checkbox checkbox-teal checkbox-sm"
-                />
-                <span className="text-xs text-slate-300 font-semibold">Publier immédiatement sur le site</span>
-              </label>
-
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('articles')}
-                  className="btn btn-sm btn-ghost text-slate-400"
-                >
-                  Annuler
-                </button>
-                <button type="submit" className="btn btn-sm bg-teal text-ink border-none hover:bg-teal/80 font-bold">
-                  💾 {editingId ? 'Mettre à Jour l’Article' : 'Publier l’Article'}
-                </button>
-              </div>
-            </div>
-          </form>
-        )}
-      </div>
-
-      {/* MODAL: IMAGE INSERTER WITH PRESETS */}
-      {showImageDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <span>🖼️ Insérer une Image dans l’Article</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowImageDialog(false)}
-                className="text-slate-400 hover:text-white text-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                  URL de l'image (HTTPS) *
-                </label>
-                <input
-                  type="url"
-                  value={dialogImageUrl}
-                  onChange={(e) => setDialogImageUrl(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="input input-sm input-bordered w-full bg-slate-950 text-white border-slate-700 text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                  Légende / Texte alternatif (Alt)
-                </label>
-                <input
-                  type="text"
-                  value={dialogImageCaption}
-                  onChange={(e) => setDialogImageCaption(e.target.value)}
-                  placeholder="Ex: Reportage photo — Kinshasa Kasavubu"
-                  className="input input-sm input-bordered w-full bg-slate-950 text-white border-slate-700 text-xs"
-                />
-              </div>
-
-              {/* Suggestions / Presets */}
-              <div>
-                <label className="block text-[11px] font-bold text-teal uppercase mb-1.5">
-                  Suggestions de photos africaines en haute définition :
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {IMAGE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.name}
-                      type="button"
-                      onClick={() => {
-                        setDialogImageUrl(preset.url)
-                        setDialogImageCaption(preset.caption)
-                      }}
-                      className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition flex items-center gap-2"
-                    >
-                      <img src={preset.url} alt="" className="h-8 w-8 rounded object-cover shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-bold text-white truncate">{preset.name}</p>
-                        <p className="text-[9px] text-slate-400 truncate">{preset.caption}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {dialogImageUrl && (
-                <div className="mt-2 rounded-lg overflow-hidden border border-slate-800 max-h-36">
-                  <img src={dialogImageUrl} alt="Aperçu" className="w-full h-full object-cover" />
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => setShowImageDialog(false)}
-                className="btn btn-sm btn-ghost text-slate-400"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleInsertImageFromDialog}
-                className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80"
-              >
-                Insérer dans l’Article
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </main>
     </div>
   )
 }
