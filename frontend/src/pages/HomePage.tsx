@@ -1,31 +1,55 @@
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Hero } from '../features/hero/Hero'
 import { ArtistsSection } from '../features/news/ArtistsSection'
 import { FeaturedNews } from '../features/news/FeaturedNews'
-import { RUBRICS } from '../shared/config/site'
+import { ArticleCard } from '../features/news/ArticleCard'
+import { ArticleReaderModal } from '../features/news/ArticleReaderModal'
 import { fetchNews } from '../shared/lib/api'
-import { Container, ErrorState, Section, SectionHeading, Spinner } from '../shared/ui/Section'
+import type { NewsDto } from '../shared/types/api'
+import { Container, ErrorState, Section, Spinner } from '../shared/ui/Section'
 
 const ARTIST_RUBRICS = new Set(['plateau-jeunes'])
 
+const FILTER_TABS = [
+  { id: 'all', labelFr: 'Tous les flux', labelEn: 'All feeds' },
+  { id: 'actualite', labelFr: 'Actualités & Enquêtes', labelEn: 'News & Investigations' },
+  { id: 'documentaire', labelFr: 'Documentaires & Vidéos', labelEn: 'Documentaries & Videos' },
+  { id: 'portrait', labelFr: 'Portraits d’Afrique', labelEn: 'African Portraits' },
+  { id: 'culture', labelFr: 'Culture & Créativité', labelEn: 'Culture & Arts' },
+] as const
+
 export function HomePage() {
   const { t, i18n } = useTranslation()
-  const news = useQuery({ queryKey: ['news', i18n.language], queryFn: () => fetchNews() })
-  const how = t('home.how', { returnObjects: true }) as Array<{ title: string; text: string }>
-  const trust = t('trust.items', { returnObjects: true }) as string[]
-  const timeline = t('realizations.items', { returnObjects: true }) as Array<{
-    date: string
-    title: string
-    place: string
-    text: string
-  }>
+  const isEn = i18n.language.startsWith('en')
+  const [selectedTab, setSelectedTab] = useState<string>('all')
+  const [activeArticle, setActiveArticle] = useState<NewsDto | null>(null)
 
+  const news = useQuery({ queryKey: ['news', i18n.language], queryFn: () => fetchNews() })
   const all = news.data ?? []
+
   const featured = all.find((n) => n.isFeatured) ?? all[0]
   const infoPool = all.filter((n) => n.slug !== featured?.slug && !ARTIST_RUBRICS.has(n.rubric))
   const artistItems = all.filter((n) => ARTIST_RUBRICS.has(n.rubric))
+
+  const filteredFeed = useMemo(() => {
+    if (selectedTab === 'all') return all
+    if (selectedTab === 'documentaire') {
+      return all.filter((n) => n.rubric === 'documentaire' || n.rubric === 'decouverte' || Boolean(n.youtubeUrl))
+    }
+    if (selectedTab === 'portrait') {
+      return all.filter((n) => n.rubric === 'portrait')
+    }
+    if (selectedTab === 'culture') {
+      return all.filter((n) => n.rubric === 'ntoki-ya-kongo' || n.rubric === 'plateau-jeunes')
+    }
+    if (selectedTab === 'actualite') {
+      return all.filter((n) => n.rubric === 'recap-semaine' || n.rubric === 'tasizomo' || n.rubric === 'articles')
+    }
+    return all
+  }, [all, selectedTab])
 
   return (
     <>
@@ -38,6 +62,7 @@ export function HomePage() {
           </Container>
         </Section>
       ) : null}
+
       {news.isError ? (
         <Section>
           <Container>
@@ -45,107 +70,87 @@ export function HomePage() {
           </Container>
         </Section>
       ) : null}
-      {featured ? <FeaturedNews featured={featured} rest={infoPool} /> : null}
 
-      <ArtistsSection items={artistItems} />
+      {/* 1. Grand Format & Actualités à la Une */}
+      {featured ? (
+        <FeaturedNews
+          featured={featured}
+          rest={infoPool}
+          onOpen={(item) => setActiveArticle(item)}
+        />
+      ) : null}
 
-      <Section>
+      {/* 2. Plateau des Jeunes & Voix Émergentes */}
+      <ArtistsSection
+        items={artistItems}
+        onOpen={(item) => setActiveArticle(item)}
+      />
+
+      {/* 3. Le Grand Fil Editorial Panafricain (Articles mis en avant) */}
+      <Section className="bg-base-100 border-t border-base-300">
         <Container>
-          <h2 className="font-display text-center text-2xl font-semibold text-ink">{t('trust.title')}</h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {trust.map((item) => (
-              <li key={item} className="rounded-xl bg-base-200 p-5 text-sm leading-relaxed text-ink shadow-sm">
-                {item}
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </Section>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-base-300">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-teal-deep">
+                Rédaction 9G MÉDIA
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
+                {isEn ? 'Editorial Stream & Field Reports' : 'Le Fil de l’Information & Grands Formats'}
+              </h2>
+              <p className="text-sm text-neutral/70 mt-1.5 max-w-2xl">
+                {isEn
+                  ? 'Independent journalism, culture, field documentaries and diaspora perspectives.'
+                  : 'Journalisme rigoureux, décryptages panafricains, reportages de terrain et voix de la diaspora.'}
+              </p>
+            </div>
 
-      <Section className="bg-base-200">
-        <Container className="grid items-center gap-10 lg:grid-cols-2">
-          <div>
-            <p className="font-display text-5xl font-semibold text-teal sm:text-6xl">{t('stat.value')}</p>
-            <p className="mt-3 text-sm text-neutral/60">{t('stat.label')}</p>
+            {/* Category Filter Tabs */}
+            <div className="flex flex-wrap gap-2">
+              {FILTER_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedTab(tab.id)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                    selectedTab === tab.id
+                      ? 'bg-teal text-ink shadow'
+                      : 'bg-base-200 text-neutral/75 hover:bg-base-300 hover:text-ink'
+                  }`}
+                >
+                  {isEn ? tab.labelEn : tab.labelFr}
+                </button>
+              ))}
+            </div>
           </div>
-          <div>
-            <p className="text-lg leading-relaxed text-ink">{t('stat.claim')}</p>
+
+          {/* Articles Grid */}
+          <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredFeed.map((item) => (
+              <ArticleCard
+                key={item.id}
+                item={item}
+                variant="grid"
+                onOpen={(it) => setActiveArticle(it)}
+              />
+            ))}
+          </div>
+
+          <div className="mt-12 text-center">
             <Link
               to="/articles"
-              className="mt-6 inline-flex h-12 items-center rounded-full bg-teal px-6 text-sm font-semibold text-ink hover:bg-teal/90"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-8 text-sm font-bold text-white hover:bg-teal hover:text-ink transition shadow-lg"
             >
-              {t('stat.cta')}
+              {isEn ? 'Explore All Published Articles →' : 'Explorer tous les articles publiés →'}
             </Link>
           </div>
         </Container>
       </Section>
 
-      <Section>
-        <Container>
-          <SectionHeading kicker={t('nav.emissions')} title={t('home.programsTitle')} lead={t('home.programsLead')} />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ...RUBRICS.filter((r) => r.slug === 'articles'),
-              ...RUBRICS.filter((r) => r.slug !== 'articles' && r.slug !== 'recap-semaine' && r.slug !== 'sujet-weekend'),
-            ].map((r) => (
-              <Link
-                key={r.slug}
-                to={r.path}
-                className="group flex min-h-[11rem] flex-col rounded-xl border border-base-300 bg-white p-5 transition hover:border-teal"
-              >
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-teal">{t(`rubrics.${r.slug}.kicker`)}</p>
-                <h3 className="font-display mt-3 text-lg font-semibold leading-snug text-ink">{t(`rubrics.${r.slug}.title`)}</h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-neutral/65">{t(`rubrics.${r.slug}.lead`)}</p>
-                <span className="mt-4 text-xs font-semibold uppercase tracking-wider text-teal-deep">{t('common.read')} →</span>
-              </Link>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      <Section>
-        <Container>
-          <h2 className="font-display text-3xl font-semibold text-ink">{t('home.timelineTitle')}</h2>
-          <div className="mt-8 flex gap-4 overflow-x-auto pb-4">
-            {timeline.map((item) => (
-              <article key={item.title} className="min-w-[260px] max-w-xs shrink-0 rounded-xl border border-base-300 bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-teal">{item.date}</p>
-                <h3 className="font-display mt-2 font-semibold text-ink">{item.title}</h3>
-                <p className="mt-1 text-sm text-ink/70">{item.place}</p>
-                <p className="mt-3 text-sm text-neutral/70">{item.text}</p>
-              </article>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      <Section className="bg-ink text-white">
-        <Container>
-          <h2 className="font-display text-3xl font-semibold">{t('home.howTitle')}</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {how.map((step, i) => (
-              <article key={step.title} className="rounded-xl bg-white/10 p-6">
-                <p className="text-sm font-bold text-teal">0{i + 1}</p>
-                <h3 className="font-display mt-2 text-xl font-semibold">{step.title}</h3>
-                <p className="mt-3 text-sm text-white/75">{step.text}</p>
-              </article>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      <Section className="bg-base-200">
-        <Container className="text-center">
-          <h2 className="font-display text-3xl font-semibold text-ink">{t('home.finalTitle')}</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-neutral/70">{t('home.finalText')}</p>
-          <Link
-            to="/articles"
-            className="mt-8 inline-flex h-12 items-center rounded-full bg-teal px-8 text-sm font-semibold text-ink hover:bg-teal/90"
-          >
-            {t('home.allNews')}
-          </Link>
-        </Container>
-      </Section>
+      {/* In-Place Article Reader Modal */}
+      <ArticleReaderModal
+        item={activeArticle}
+        onClose={() => setActiveArticle(null)}
+      />
     </>
   )
 }

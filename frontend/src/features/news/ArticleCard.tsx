@@ -9,9 +9,11 @@ import { cn } from '../../shared/lib/cn'
 export function ArticleCard({
   item,
   variant = 'grid',
+  onOpen,
 }: {
   item: NewsDto
   variant?: 'lead' | 'rail' | 'grid'
+  onOpen?: (item: NewsDto) => void
 }) {
   const { t, i18n } = useTranslation()
   const rubric = RUBRICS.find((r) => r.slug === item.rubric)
@@ -19,10 +21,17 @@ export function ArticleCard({
   const label = rubric ? t(rubric.navKey) : item.rubric
   const isVideo = Boolean(item.youtubeUrl)
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (onOpen) {
+      e.preventDefault()
+      onOpen(item)
+    }
+  }
+
   if (variant === 'lead') {
     return (
       <article className="flex h-full flex-col">
-        <Link to={`/lire/${item.slug}`} className="group block">
+        <Link to={`/lire/${item.slug}`} onClick={handleCardClick} className="group block">
           <div className="relative aspect-[16/10] overflow-hidden bg-ink rounded-lg">
             <img src={photo} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
@@ -51,9 +60,19 @@ export function ArticleCard({
           </h3>
         </Link>
         <p className="mt-3 flex-1 text-[15px] leading-relaxed text-neutral/70">{item.excerpt}</p>
-        <p className="mt-4 text-xs uppercase tracking-wide text-neutral/45">
-          {item.author} · {formatDate(item.publishedAt, i18n.language)}
-        </p>
+        <div className="mt-4 flex items-center justify-between">
+          <p className="text-xs uppercase tracking-wide text-neutral/45">
+            {item.author} · {formatDate(item.publishedAt, i18n.language)}
+          </p>
+          <button
+            type="button"
+            onClick={handleCardClick}
+            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-teal-deep hover:text-teal transition"
+          >
+            <span>Voir plus</span>
+            <span>→</span>
+          </button>
+        </div>
       </article>
     )
   }
@@ -61,7 +80,7 @@ export function ArticleCard({
   if (variant === 'rail') {
     return (
       <article className="flex gap-4 py-4 first:pt-0 last:pb-0">
-        <Link to={`/lire/${item.slug}`} className="relative h-[5.5rem] w-[7.5rem] shrink-0 overflow-hidden rounded-md bg-ink group">
+        <Link to={`/lire/${item.slug}`} onClick={handleCardClick} className="relative h-[5.5rem] w-[7.5rem] shrink-0 overflow-hidden rounded-md bg-ink group">
           <img src={photo} alt="" className="h-full w-full object-cover" />
           {isVideo && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/30">
@@ -79,11 +98,20 @@ export function ArticleCard({
             {isVideo && <span className="text-[10px] font-bold text-red-600">· Vidéo</span>}
           </div>
           <h3 className="font-display mt-1 text-[15px] font-semibold leading-snug text-ink">
-            <Link to={`/lire/${item.slug}`} className="hover:text-teal-deep">
+            <Link to={`/lire/${item.slug}`} onClick={handleCardClick} className="hover:text-teal-deep">
               {item.title}
             </Link>
           </h3>
-          <p className="mt-1 text-[11px] uppercase tracking-wide text-neutral/45">{formatDate(item.publishedAt, i18n.language)}</p>
+          <div className="mt-1 flex items-center justify-between">
+            <p className="text-[11px] uppercase tracking-wide text-neutral/45">{formatDate(item.publishedAt, i18n.language)}</p>
+            <button
+              type="button"
+              onClick={handleCardClick}
+              className="text-[11px] font-bold uppercase tracking-wider text-teal-deep hover:text-teal transition"
+            >
+              Lire →
+            </button>
+          </div>
         </div>
       </article>
     )
@@ -91,7 +119,7 @@ export function ArticleCard({
 
   return (
     <article className="flex h-full flex-col">
-      <Link to={`/lire/${item.slug}`} className="group block">
+      <Link to={`/lire/${item.slug}`} onClick={handleCardClick} className="group block">
         <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-ink">
           <img src={photo} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
           {isVideo && (
@@ -117,7 +145,17 @@ export function ArticleCard({
         </h3>
       </Link>
       <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-neutral/70">{item.excerpt}</p>
-      <p className="mt-3 text-xs uppercase tracking-wide text-neutral/45">{formatDate(item.publishedAt, i18n.language)}</p>
+      <div className="mt-4 pt-3 border-t border-base-300/60 flex items-center justify-between">
+        <p className="text-xs uppercase tracking-wide text-neutral/45">{formatDate(item.publishedAt, i18n.language)}</p>
+        <button
+          type="button"
+          onClick={handleCardClick}
+          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-teal-deep hover:text-teal transition"
+        >
+          <span>Voir plus</span>
+          <span>→</span>
+        </button>
+      </div>
     </article>
   )
 }

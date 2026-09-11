@@ -4,7 +4,7 @@ import type { NewsDto } from '../../shared/types/api'
 import { ArticleCard } from './ArticleCard'
 import { Container, Section, SectionHeading } from '../../shared/ui/Section'
 
-export function ArtistsSection({ items }: { items: NewsDto[] }) {
+export function ArtistsSection({ items, onOpen }: { items: NewsDto[]; onOpen?: (item: NewsDto) => void }) {
   const { t } = useTranslation()
   if (items.length === 0) return null
 
@@ -23,7 +23,7 @@ export function ArtistsSection({ items }: { items: NewsDto[] }) {
         />
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {items.slice(0, 3).map((n) => (
-            <ArticleCard key={n.id} item={n} variant="grid" />
+            <ArticleCard key={n.id} item={n} variant="grid" onOpen={onOpen} />
           ))}
         </div>
       </Container>
