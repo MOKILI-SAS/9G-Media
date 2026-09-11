@@ -1,22 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Hero } from '../features/hero/Hero'
 import { ArtistsSection } from '../features/news/ArtistsSection'
 import { FeaturedNews } from '../features/news/FeaturedNews'
-import { ServiceCard } from '../features/services/ServiceCard'
 import { RUBRICS } from '../shared/config/site'
-import { fetchNews, fetchServices } from '../shared/lib/api'
-import { fadeUp, stagger } from '../shared/lib/motion'
+import { fetchNews } from '../shared/lib/api'
 import { Container, ErrorState, Section, SectionHeading, Spinner } from '../shared/ui/Section'
 
 const ARTIST_RUBRICS = new Set(['plateau-jeunes'])
 
 export function HomePage() {
   const { t, i18n } = useTranslation()
-  const reduce = useReducedMotion()
-  const services = useQuery({ queryKey: ['services', i18n.language], queryFn: fetchServices })
   const news = useQuery({ queryKey: ['news', i18n.language], queryFn: () => fetchNews() })
   const how = t('home.how', { returnObjects: true }) as Array<{ title: string; text: string }>
   const trust = t('trust.items', { returnObjects: true }) as string[]
@@ -105,39 +100,6 @@ export function HomePage() {
               </Link>
             ))}
           </div>
-        </Container>
-      </Section>
-
-      <Section className="bg-base-200">
-        <Container>
-          <SectionHeading
-            title={t('home.servicesTitle')}
-            lead={t('home.servicesLead')}
-            action={
-              <Link to="/services" className="text-sm font-semibold text-teal-deep hover:underline">
-                {t('home.allServices')} →
-              </Link>
-            }
-          />
-          {services.isLoading ? <Spinner label={t('common.loading')} /> : null}
-          {services.isError ? (
-            <ErrorState message={t('common.error')} onRetry={() => void services.refetch()} retryLabel={t('common.retry')} />
-          ) : null}
-          {services.data ? (
-            <motion.div
-              className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-              variants={reduce ? undefined : stagger}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, amount: 0.15 }}
-            >
-              {services.data.map((s) => (
-                <motion.div key={s.id} variants={reduce ? undefined : fadeUp}>
-                  <ServiceCard service={s} />
-                </motion.div>
-              ))}
-            </motion.div>
-          ) : null}
         </Container>
       </Section>
 

@@ -7,6 +7,7 @@ export const RUBRICS = [
   { slug: 'decouverte', path: '/decouverte', navKey: 'nav.documentaire', shortKey: 'nav.documentaire' },
   { slug: 'portrait', path: '/portrait', navKey: 'nav.portrait', shortKey: 'nav.portrait' },
   { slug: 'plateau-jeunes', path: '/plateau-des-jeunes', navKey: 'nav.plateau', shortKey: 'nav.plateauShort' },
+  { slug: 'emissions', path: '/emissions', navKey: 'nav.emissions', shortKey: 'nav.emissions' },
   { slug: 'articles', path: '/articles', navKey: 'nav.articles', shortKey: 'nav.articles' },
 ] as const
 
@@ -31,6 +32,10 @@ export const SOCIAL = [
 
 export const SITE = {
   email: 'contact@9gmedias.cd',
+  phone: '+243 814 231 661',
+  phoneDisplay: '0814 231 661',
+  whatsappNumber: '243814231661',
+  whatsappUrl: 'https://wa.me/243814231661',
   address: '24, Yongo, Birmanie, Kasavubu, Kinshasa – RDC',
   mokili: 'https://mokili.io',
 } as const

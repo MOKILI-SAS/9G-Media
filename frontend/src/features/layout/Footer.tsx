@@ -72,9 +72,26 @@ export function Footer() {
           <p className="font-display text-sm font-bold uppercase tracking-wide">{t('footer.contact')}</p>
           <ul className="mt-3 space-y-2 text-sm text-white/80">
             <li>
-              <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+              <a
+                href={SITE.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-emerald-400 hover:text-emerald-300"
+              >
+                <span>💬 WhatsApp : {SITE.phoneDisplay}</span>
+              </a>
             </li>
-            <li>{t('brand.address')}</li>
+            <li>
+              <a href={`tel:${SITE.phone}`} className="hover:text-teal">
+                📞 {SITE.phone}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${SITE.email}`} className="hover:text-teal">
+                ✉️ {SITE.email}
+              </a>
+            </li>
+            <li>📍 {t('brand.address')}</li>
           </ul>
         </div>
         <div>

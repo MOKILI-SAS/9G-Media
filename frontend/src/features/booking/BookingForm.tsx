@@ -67,7 +67,33 @@ export function BookingForm({ serviceSlug }: { serviceSlug: string }) {
               <FieldBlock name="fullName" label={t('form.fullName')} />
               <FieldBlock name="email" label={t('form.email')} type="email" />
               <FieldBlock name="phone" label={t('form.phone')} type="tel" />
-              <FieldBlock name="country" label={t('form.country')} />
+              <label className="form-control w-full">
+                <span className="label-text font-medium text-ink">{t('form.country')} *</span>
+                <Field
+                  as="select"
+                  name="country"
+                  className="select select-bordered w-full"
+                  aria-invalid={Boolean(errors.country && touched.country)}
+                >
+                  <option value="">Sélectionnez votre pays / région</option>
+                  <option value="RDC">🇨🇩 République Démocratique du Congo (RDC)</option>
+                  <option value="Congo-Brazzaville">🇨🇬 Congo-Brazzaville</option>
+                  <option value="Belgique">🇧🇪 Belgique</option>
+                  <option value="France">🇫🇷 France</option>
+                  <option value="Canada">🇨🇦 Canada</option>
+                  <option value="Etats-Unis">🇺🇸 États-Unis</option>
+                  <option value="Cote-d-Ivoire">🇨🇮 Côte d'Ivoire</option>
+                  <option value="Senegal">🇸🇳 Sénégal</option>
+                  <option value="Cameroun">🇨🇲 Cameroun</option>
+                  <option value="Gabon">🇬🇦 Gabon</option>
+                  <option value="Angola">🇦🇴 Angola</option>
+                  <option value="Rwanda">🇷🇼 Rwanda</option>
+                  <option value="Suisse">🇨🇭 Suisse</option>
+                  <option value="Royaume-Uni">🇬🇧 Royaume-Uni</option>
+                  <option value="Autre">🌍 Autre pays / Diaspora</option>
+                </Field>
+                <ErrorMessage name="country" component="span" className="label-text-alt text-error" />
+              </label>
               <label className="form-control w-full">
                 <span className="label-text font-medium text-ink">{t('form.profile')}</span>
                 <Field as="select" name="profile" className="select select-bordered w-full" aria-invalid={Boolean(errors.profile && touched.profile)}>
@@ -86,7 +112,7 @@ export function BookingForm({ serviceSlug }: { serviceSlug: string }) {
                 <Field
                   as="textarea"
                   name="message"
-                  rows={5}
+                  rows={4}
                   className="textarea textarea-bordered w-full"
                   aria-invalid={Boolean(errors.message && touched.message)}
                 />
@@ -102,9 +128,26 @@ export function BookingForm({ serviceSlug }: { serviceSlug: string }) {
                 </span>
               </label>
               <ErrorMessage name="consent" component="p" className="text-sm text-error" />
-              <button type="submit" className="inline-flex h-11 items-center justify-center bg-teal px-6 text-sm font-semibold text-ink disabled:opacity-60" disabled={isSubmitting}>
-                {isSubmitting ? t('form.sending') : t('form.submit')}
-              </button>
+              
+              <div className="mt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button
+                  type="submit"
+                  className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-teal px-6 text-sm font-bold text-ink hover:bg-teal-light transition disabled:opacity-60"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? t('form.sending') : t('form.submit')}
+                </button>
+                <a
+                  href={`https://wa.me/243814231661?text=${encodeURIComponent(
+                    `Bonjour 9G MÉDIA, je souhaite réserver le service : ${serviceSlug}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-5 text-sm font-bold text-white shadow-sm hover:bg-[#20ba57] transition"
+                >
+                  <span>💬 Nous écrire sur WhatsApp</span>
+                </a>
+              </div>
             </Form>
           )
         }}

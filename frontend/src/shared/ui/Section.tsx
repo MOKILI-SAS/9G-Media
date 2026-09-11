@@ -87,14 +87,24 @@ export function ErrorState({ message, onRetry, retryLabel }: { message: string; 
   )
 }
 
-export function CoverPanel({ tone, className, children }: { tone?: string; className?: string; children?: ReactNode }) {
+export function CoverPanel({
+  tone,
+  imageUrl,
+  className,
+  children,
+}: {
+  tone?: string
+  imageUrl?: string
+  className?: string
+  children?: ReactNode
+}) {
   const gradient = COVER_TONES[tone ?? 'teal'] ?? 'from-teal to-teal-deep'
-  const photo = photoForTone(tone)
+  const photo = imageUrl || photoForTone(tone)
   return (
     <div className={cn('relative overflow-hidden bg-gradient-to-br', gradient, className)}>
       <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-ink/55" />
-      <div className="relative">{children}</div>
+      <div className="absolute inset-0 bg-ink/35" />
+      <div className="relative h-full p-6 text-white sm:p-8">{children}</div>
     </div>
   )
 }
@@ -112,13 +122,122 @@ export function AfricaMark({ className }: { className?: string }) {
   )
 }
 
+function renderInlineFormatting(str: string): ReactNode[] {
+  const parts: ReactNode[] = []
+  const regex = /(\*\*.*?\*\*|\*.*?\*|\[.*?\]\(.*?\))/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = regex.exec(str)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(str.substring(lastIndex, match.index))
+    }
+    const token = match[0]
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(
+        <strong key={match.index} className="font-bold text-ink">
+          {token.slice(2, -2)}
+        </strong>
+      )
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(
+        <em key={match.index} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      )
+    } else if (token.startsWith('[') && token.includes('](') && token.endsWith(')')) {
+      const closingBracket = token.indexOf('](')
+      const label = token.slice(1, closingBracket)
+      const url = token.slice(closingBracket + 2, -1)
+      parts.push(
+        <a
+          key={match.index}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-teal-deep underline hover:text-teal"
+        >
+          {label}
+        </a>
+      )
+    }
+    lastIndex = regex.lastIndex
+  }
+  if (lastIndex < str.length) {
+    parts.push(str.substring(lastIndex))
+  }
+  return parts.length > 0 ? parts : [str]
+}
+
 export function BodyText({ text, className }: { text: string; className?: string }) {
-  const parts = text.split(/\n+/).filter((p) => p.trim())
+  if (!text) return null
+  const blocks = text.split(/\n\s*\n/)
+
   return (
-    <div className={cn('space-y-4 text-base leading-relaxed text-neutral/80', className)}>
-      {parts.map((p) => (
-        <p key={p.slice(0, 40)}>{p}</p>
-      ))}
+    <div className={cn('space-y-5 text-base leading-relaxed text-neutral/85', className)}>
+      {blocks.map((block, idx) => {
+        const trimmed = block.trim()
+        if (!trimmed) return null
+
+        // Inline Image: ![alt](url)
+        const imgMatch = trimmed.match(/^!\[(.*?)\]\((.*?)\)$/)
+        if (imgMatch) {
+          const alt = imgMatch[1]
+          const src = imgMatch[2]
+          return (
+            <figure key={idx} className="my-6 overflow-hidden rounded-xl border border-base-300 bg-base-200 shadow-sm">
+              <img src={src} alt={alt || 'Illustration'} className="max-h-[520px] w-full object-cover" />
+              {alt ? <figcaption className="p-3 text-center text-xs italic text-neutral/60">{alt}</figcaption> : null}
+            </figure>
+          )
+        }
+
+        // Heading 2: ## ...
+        if (trimmed.startsWith('## ')) {
+          return (
+            <h2 key={idx} className="font-display pt-4 text-2xl font-bold text-ink sm:text-3xl">
+              {trimmed.replace(/^##\s+/, '')}
+            </h2>
+          )
+        }
+
+        // Heading 3: ### ...
+        if (trimmed.startsWith('### ')) {
+          return (
+            <h3 key={idx} className="font-display pt-2 text-xl font-bold text-ink sm:text-2xl">
+              {trimmed.replace(/^###\s+/, '')}
+            </h3>
+          )
+        }
+
+        // Blockquote: > ...
+        if (trimmed.startsWith('>')) {
+          const quoteText = trimmed.replace(/^>\s*/gm, '')
+          return (
+            <blockquote
+              key={idx}
+              className="my-4 rounded-r border-l-4 border-teal bg-teal/5 py-2 pl-4 italic text-neutral/90"
+            >
+              {renderInlineFormatting(quoteText)}
+            </blockquote>
+          )
+        }
+
+        // List: - ... or * ...
+        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          const items = trimmed.split(/\n/).filter((l) => l.trim())
+          return (
+            <ul key={idx} className="my-4 list-disc space-y-2 pl-6 text-neutral/85">
+              {items.map((it, iIdx) => (
+                <li key={iIdx}>{renderInlineFormatting(it.replace(/^[-*]\s+/, ''))}</li>
+              ))}
+            </ul>
+          )
+        }
+
+        // Standard paragraph
+        return <p key={idx}>{renderInlineFormatting(trimmed)}</p>
+      })}
     </div>
   )
 }

@@ -81,24 +81,66 @@ export function ContactPage() {
       <PageHero kicker={t('contact.kicker')} title={t('contact.title')} lead={t('contact.lead')} />
       <Section>
         <Container className="grid gap-10 lg:grid-cols-2">
-          <div>
-            <p className="mt-2">
-              <a className="link text-teal-deep" href={`mailto:${SITE.email}`}>
-                {SITE.email}
-              </a>
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              {SOCIAL.map((s) => (
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Contact Direct & Réactif</span>
+              <h3 className="font-display mt-1 text-xl font-bold text-ink">Échangez directement sur WhatsApp</h3>
+              <p className="mt-2 text-sm text-neutral/80">
+                Pour vos propositions de reportages, réservations d'émissions, couvertures événementielles ou partenariats.
+              </p>
+              <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3">
                 <a
-                  key={s.href}
-                  href={s.href}
+                  href={SITE.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center border border-ink px-4 text-sm font-semibold text-ink hover:bg-ink hover:text-white"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-5 text-sm font-bold text-white shadow-sm hover:bg-[#20ba57] transition"
                 >
-                  {s.label}
+                  <span>💬 Discuter sur WhatsApp</span>
+                  <span className="text-white/90">({SITE.phoneDisplay})</span>
                 </a>
-              ))}
+                <a
+                  href={`tel:${SITE.phone}`}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-ink/20 px-4 text-sm font-semibold text-ink hover:bg-ink hover:text-white transition"
+                >
+                  <span>📞 Appeler</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="space-y-3 border-t border-ink/10 pt-4 text-sm text-neutral/80">
+              <p className="flex items-center gap-2">
+                <span className="font-semibold text-ink">Téléphone :</span>
+                <a href={`tel:${SITE.phone}`} className="hover:text-teal font-medium text-ink">
+                  {SITE.phoneDisplay} ({SITE.phone})
+                </a>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="font-semibold text-ink">Email Rédaction :</span>
+                <a className="link text-teal-deep font-medium" href={`mailto:${SITE.email}`}>
+                  {SITE.email}
+                </a>
+              </p>
+              <p className="flex items-start gap-2">
+                <span className="font-semibold text-ink">Siège social :</span>
+                <span>{SITE.address}</span>
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-neutral/60 mb-3">Réseaux Sociaux 9G MÉDIA :</p>
+              <div className="flex flex-wrap gap-2">
+                {SOCIAL.map((s) => (
+                  <a
+                    key={s.href}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center rounded-md border border-ink/20 px-3.5 text-xs font-semibold text-ink hover:bg-ink hover:text-white transition"
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
           <ContactForm />

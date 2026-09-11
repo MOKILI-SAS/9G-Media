@@ -1,7 +1,7 @@
 export const EDITORIAL_PHOTOS = {
   // Information Panafricaine & Journalisme
   info: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1920&q=85', // Régie info & journalisme africain
-  camera: 'https://images.unsplash.com/photo-1492693422561-0c7769892fe5?auto=format&fit=crop&w=1920&q=85', // Caméra broadcast en direct
+  camera: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1920&q=85', // Journaliste et reporter africain
   studio: 'https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?auto=format&fit=crop&w=1920&q=85', // Plateau d'enregistrement 9G MÉDIA
 
   // Culture & Arts Africains

@@ -1,6 +1,10 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Container, PageHero, Section } from '../shared/ui/Section'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
+import { SocialShareButtons } from '../shared/ui/SocialShareButtons'
+import { listNews } from '../shared/lib/staticCatalog'
+import type { NewsDto } from '../shared/types/api'
 
 interface EmissionShow {
   id: string
@@ -95,6 +99,14 @@ const EMISSIONS_LIST: EmissionShow[] = [
 ]
 
 export function EmissionsPage() {
+  const [videoArticles, setVideoArticles] = useState<NewsDto[]>([])
+
+  useEffect(() => {
+    const all = listNews('fr')
+    const videos = all.filter((item) => Boolean(item.youtubeUrl))
+    setVideoArticles(videos)
+  }, [])
+
   return (
     <>
       <PageHero
@@ -103,8 +115,78 @@ export function EmissionsPage() {
         lead="Plongez dans les programmes phares de 9G MÉDIA : débats de société, célébration culturelle, tribune de la jeunesse et grands documentaires panafricains."
       />
 
+      {/* Dynamic Video Broadcasts from CMS if available */}
+      {videoArticles.length > 0 && (
+        <Section className="bg-ink text-white py-12 sm:py-16 border-b border-teal/20">
+          <Container>
+            <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal">
+                  Vidéos & Épisodes en ligne
+                </p>
+                <h2 className="font-display mt-1 text-2xl font-bold sm:text-3xl text-white">
+                  Dernières Diffusions YouTube
+                </h2>
+              </div>
+              <p className="text-xs text-white/60 max-w-md">
+                Lectures directes en streaming haute définition de nos enquêtes, documentaires et débats.
+              </p>
+            </div>
+
+            <div className="grid gap-8 lg:grid-cols-2">
+              {videoArticles.slice(0, 4).map((art) => (
+                <div
+                  key={art.id}
+                  className="rounded-2xl border border-white/10 bg-slate-900/90 overflow-hidden flex flex-col"
+                >
+                  <div className="relative aspect-video w-full bg-black">
+                    <YouTubePlayer url={art.youtubeUrl} title={art.title} className="h-full w-full" />
+                  </div>
+                  <div className="p-6 flex flex-1 flex-col">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded bg-teal/20 text-teal px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                        {art.rubric}
+                      </span>
+                      <span className="text-[11px] text-white/50">{art.publishedAt}</span>
+                    </div>
+                    <h3 className="font-display mt-2 text-xl font-bold text-white hover:text-teal transition">
+                      <Link to={`/lire/${art.slug}`}>{art.title}</Link>
+                    </h3>
+                    <p className="mt-2 text-xs text-white/75 leading-relaxed line-clamp-3 flex-1">
+                      {art.excerpt}
+                    </p>
+                    <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
+                      <SocialShareButtons
+                        title={art.title}
+                        url={typeof window !== 'undefined' ? `${window.location.origin}/lire/${art.slug}` : undefined}
+                      />
+                      <Link
+                        to={`/lire/${art.slug}`}
+                        className="text-xs font-bold text-teal hover:underline uppercase tracking-wider shrink-0"
+                      >
+                        Lire plus →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      {/* Flagship Show Series */}
       <Section className="bg-base-100 py-12 sm:py-16">
         <Container>
+          <div className="mb-10 text-center max-w-2xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-teal-deep">
+              Programmes Récurrents
+            </span>
+            <h2 className="font-display mt-1 text-3xl font-bold text-ink">
+              Les Formats Signatures de la Rédaction
+            </h2>
+          </div>
+
           <div className="grid gap-10 lg:grid-cols-2">
             {EMISSIONS_LIST.map((show) => (
               <div

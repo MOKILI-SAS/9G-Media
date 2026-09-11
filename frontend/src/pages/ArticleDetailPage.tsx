@@ -35,7 +35,7 @@ export function ArticleDetailPage() {
 
   return (
     <>
-      <CoverPanel tone={n.coverTone} className="min-h-[18rem] text-white sm:min-h-[22rem]">
+      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[18rem] text-white sm:min-h-[22rem]">
         <Container className="flex min-h-[18rem] flex-col justify-end py-12 sm:min-h-[22rem] sm:py-14">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal">
             {rubric ? t(rubric.navKey) : n.rubric}

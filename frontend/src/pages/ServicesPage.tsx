@@ -1,12 +1,16 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ServiceCard } from '../features/services/ServiceCard'
+import { BookingModal } from '../features/booking/BookingModal'
 import { fetchServices } from '../shared/lib/api'
+import type { ServiceDto } from '../shared/types/api'
 import { Container, EmptyState, ErrorState, PageHero, Section, Spinner } from '../shared/ui/Section'
 
 export function ServicesPage() {
   const { t, i18n } = useTranslation()
   const query = useQuery({ queryKey: ['services', i18n.language], queryFn: fetchServices })
+  const [selectedService, setSelectedService] = useState<ServiceDto | null>(null)
 
   return (
     <>
@@ -21,12 +25,18 @@ export function ServicesPage() {
           {query.data ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {query.data.map((s) => (
-                <ServiceCard key={s.id} service={s} />
+                <ServiceCard key={s.id} service={s} onBook={(service) => setSelectedService(service)} />
               ))}
             </div>
           ) : null}
         </Container>
       </Section>
+
+      <BookingModal
+        isOpen={Boolean(selectedService)}
+        service={selectedService}
+        onClose={() => setSelectedService(null)}
+      />
     </>
   )
 }

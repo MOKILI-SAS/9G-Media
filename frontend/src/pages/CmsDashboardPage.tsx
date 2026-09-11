@@ -3,6 +3,21 @@ import { Link } from 'react-router-dom'
 import { RUBRICS } from '../shared/config/site'
 import { listNews, type CatalogNews } from '../shared/lib/staticCatalog'
 import { DEFAULT_TEAM, type TeamMember } from './EquipePage'
+import { BodyText } from '../shared/ui/Section'
+import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
+
+export const RUBRIC_LABELS: Record<string, string> = {
+  articles: '📰 Articles & Enquêtes',
+  emissions: '📺 Émissions Générales',
+  documentaire: '🌍 Documentaire & Découverte',
+  decouverte: '🧭 Découverte & Tourisme',
+  portrait: '👤 Portrait & Trajectoires',
+  tasizomo: '🎙️ Tasizomo (Débats de Société)',
+  'ntoki-ya-kongo': '🎨 NTOKI YA KONGO (Art & Culture)',
+  'plateau-jeunes': '🚀 Plateau des Jeunes',
+  'recap-semaine': '📋 Récapitulatif de la semaine',
+  'sujet-weekend': '🌟 Sujet du week-end',
+}
 
 interface ArticleClickStat {
   id: string
@@ -144,13 +159,18 @@ export function CmsDashboardPage() {
     if (syntax === 'bold') setBody((prev) => prev + ' **texte en gras** ')
     else if (syntax === 'italic') setBody((prev) => prev + ' *texte en italique* ')
     else if (syntax === 'h2') setBody((prev) => prev + '\n\n## Titre de section\n')
-    else if (syntax === 'quote') setBody((prev) => prev + '\n\n> "Citation importante..."\n')
-    else if (syntax === 'list') setBody((prev) => prev + '\n\n- Premier point\n- Deuxième point\n')
-    else if (syntax === 'image') {
-      const url = prompt("URL de l'image :", 'https://images.unsplash.com/photo-1577948003101-3c0b8400c0a6')
-      if (url) setBody((prev) => prev + `\n\n![Illustration](${url})\n`)
+    else if (syntax === 'quote') setBody((prev) => prev + '\n\n> "Citation percutante ou déclaration..."\n')
+    else if (syntax === 'list') setBody((prev) => prev + '\n\n- Premier point clé\n- Deuxième point clé\n')
+    else if (syntax === 'link') {
+      const url = prompt('URL du lien (ex: https://...) :', 'https://')
+      const text = prompt('Texte cliquable du lien :', 'En savoir plus')
+      if (url && text) setBody((prev) => prev + ` [${text}](${url}) `)
+    } else if (syntax === 'image') {
+      const url = prompt("URL de l'image (Unsplash ou lien direct) :", 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e')
+      const alt = prompt("Légende / Titre de l'image :", 'Reportage photo 9G MÉDIA Kinshasa')
+      if (url) setBody((prev) => prev + `\n\n![${alt || 'Illustration'}](${url})\n`)
     } else if (syntax === 'youtube') {
-      const url = prompt('Lien Vidéo YouTube :', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+      const url = prompt('Lien Vidéo YouTube (Watch, Share ou Shorts) :', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
       if (url) {
         setYoutubeUrl(url)
         showToast('Lien YouTube rattaché !')
@@ -694,7 +714,7 @@ export function CmsDashboardPage() {
                     >
                       {RUBRICS.map((r) => (
                         <option key={r.slug} value={r.slug}>
-                          {r.slug}
+                          {RUBRIC_LABELS[r.slug] || r.slug}
                         </option>
                       ))}
                     </select>
@@ -727,19 +747,19 @@ export function CmsDashboardPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-teal uppercase mb-1">
-                      ▶️ Lien Vidéo YouTube (Pour Tasizomo, Ntoki ya Kongo, etc.)
+                      ▶️ Lien Vidéo YouTube (Documentaire, Portrait, Émission...)
                     </label>
                     <input
                       type="url"
                       value={youtubeUrl}
                       onChange={(e) => setYoutubeUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=..."
+                      placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
                       className="input input-bordered w-full bg-slate-900 text-white border-teal/40"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                      🖼️ Image d'illustration (URL)
+                      🖼️ Image d'illustration principale (URL)
                     </label>
                     <input
                       type="url"
@@ -757,15 +777,15 @@ export function CmsDashboardPage() {
                     type="text"
                     value={excerpt}
                     onChange={(e) => setExcerpt(e.target.value)}
-                    placeholder="Une à deux phrases..."
+                    placeholder="Une à deux phrases d'introduction..."
                     className="input input-bordered w-full bg-slate-900 text-white border-slate-700"
                   />
                 </div>
 
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-2 rounded-t-xl border border-slate-700 border-b-0">
-                    <span className="text-xs text-slate-400 font-bold uppercase">Barre de Formatage No-Code :</span>
-                    <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-2.5 rounded-t-xl border border-slate-700 border-b-0">
+                    <span className="text-xs text-slate-400 font-bold uppercase">Barre d'outils Rédaction No-Code :</span>
+                    <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         onClick={() => insertFormatting('bold')}
@@ -785,7 +805,7 @@ export function CmsDashboardPage() {
                         onClick={() => insertFormatting('h2')}
                         className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
                       >
-                        📌 Titre
+                        📌 Titre H2
                       </button>
                       <button
                         type="button"
@@ -799,21 +819,28 @@ export function CmsDashboardPage() {
                         onClick={() => insertFormatting('list')}
                         className="btn btn-xs bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
                       >
-                        📋 Liste
+                        📋 Liste à puces
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('link')}
+                        className="btn btn-xs bg-slate-800 text-blue-300 border-slate-700 hover:bg-slate-700"
+                      >
+                        🔗 Lien
                       </button>
                       <button
                         type="button"
                         onClick={() => insertFormatting('image')}
                         className="btn btn-xs bg-slate-800 text-teal border-slate-700 hover:bg-slate-700"
                       >
-                        🖼️ Image
+                        🖼️ Image dans texte
                       </button>
                       <button
                         type="button"
                         onClick={() => insertFormatting('youtube')}
                         className="btn btn-xs bg-slate-800 text-red-400 border-slate-700 hover:bg-slate-700"
                       >
-                        ▶️ Vidéo YT
+                        ▶️ Vidéo YouTube
                       </button>
                     </div>
                   </div>
@@ -822,28 +849,36 @@ export function CmsDashboardPage() {
                     rows={12}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    placeholder="Rédigez votre article..."
+                    placeholder="Rédigez votre article... Utilisez les boutons ci-dessus pour insérer du gras, des titres, des images ou des citations."
                     className="textarea textarea-bordered w-full bg-slate-900 text-white border-slate-700 rounded-t-none font-mono text-sm leading-relaxed"
                   />
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-900 p-6 rounded-xl border border-slate-700 space-y-4">
-                <span className="badge bg-teal text-ink font-bold uppercase">{rubric}</span>
-                <h2 className="text-2xl font-bold text-white">{title || 'Titre de l’article'}</h2>
+              <div className="bg-slate-900 p-6 sm:p-8 rounded-xl border border-slate-700 space-y-6">
+                <div className="flex items-center gap-2">
+                  <span className="badge bg-teal text-ink font-bold uppercase">{RUBRIC_LABELS[rubric] || rubric}</span>
+                  {youtubeUrl && (
+                    <span className="badge bg-red-600 text-white font-bold uppercase text-[10px]">
+                      ▶ Vidéo Attachée
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold text-white">{title || 'Titre de l’article'}</h2>
                 <p className="text-xs text-slate-400">
-                  Par {author} · {new Date().toLocaleDateString('fr-FR')}
+                  Par <span className="text-slate-200">{author}</span> · {new Date().toLocaleDateString('fr-FR')}
                 </p>
                 {youtubeUrl && (
-                  <div className="p-3 bg-slate-800 rounded-lg border border-red-900/40 text-red-300 text-xs font-semibold">
-                    ▶️ Vidéo YouTube intégrée : {youtubeUrl}
+                  <div className="space-y-2">
+                    <YouTubePlayer url={youtubeUrl} title={title} />
+                    <p className="text-xs text-slate-400 italic">Lecteur Vidéo YouTube intégré</p>
                   </div>
                 )}
                 {imageUrl && (
-                  <img src={imageUrl} alt="Aperçu" className="w-full max-h-80 object-cover rounded-lg" />
+                  <img src={imageUrl} alt="Aperçu" className="w-full max-h-96 object-cover rounded-xl border border-slate-800 shadow" />
                 )}
-                <div className="whitespace-pre-line text-slate-300 text-base leading-relaxed border-t border-slate-800 pt-4">
-                  {body || 'Aperçu du contenu...'}
+                <div className="border-t border-slate-800 pt-6">
+                  <BodyText text={body || 'Aperçu du contenu de l’article...'} className="text-slate-200" />
                 </div>
               </div>
             )}

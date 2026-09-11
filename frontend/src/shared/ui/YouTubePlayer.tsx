@@ -10,7 +10,7 @@ function extractYouTubeId(urlOrId?: string): string | null {
   const clean = urlOrId.trim()
   if (/^[a-zA-Z0-9_-]{11}$/.test(clean)) return clean
 
-  const match = clean.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/)
+  const match = clean.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/)
   return match ? match[1] ?? null : null
 }
 
