@@ -7,7 +7,6 @@ import { Container, Section, SectionHeading } from '../../shared/ui/Section'
 export function FeaturedNews({
   featured,
   rest,
-  onOpen,
 }: {
   featured: NewsDto
   rest: NewsDto[]
@@ -18,7 +17,7 @@ export function FeaturedNews({
   const more = rest.slice(3, 6)
 
   return (
-    <Section id="a-la-une">
+    <Section id="a-la-une" className="pt-8 sm:pt-12">
       <Container>
         <SectionHeading
           kicker={t('news.kicker')}
@@ -27,34 +26,29 @@ export function FeaturedNews({
           action={
             <Link
               to="/articles"
-              className="inline-flex h-11 items-center rounded-full bg-teal px-5 text-sm font-semibold text-ink hover:bg-teal/90"
+              className="inline-flex h-10 items-center rounded-full bg-teal px-5 text-xs font-bold uppercase tracking-wider text-ink shadow hover:bg-teal/80 transition"
             >
               {t('home.allNews')}
             </Link>
           }
         />
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-7">
-            <ArticleCard item={featured} variant="lead" onOpen={onOpen} />
+            <ArticleCard item={featured} variant="lead" />
           </div>
-          <div className="divide-y divide-base-300 lg:col-span-5">
+          <div className="flex flex-col justify-between divide-y divide-base-300 rounded-2xl border border-base-300/80 bg-base-100 p-5 shadow-sm lg:col-span-5">
             {rail.map((n) => (
-              <ArticleCard key={n.id} item={n} variant="rail" onOpen={onOpen} />
+              <ArticleCard key={n.id} item={n} variant="rail" />
             ))}
           </div>
         </div>
         {more.length > 0 ? (
-          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {more.map((n) => (
-              <ArticleCard key={n.id} item={n} variant="grid" onOpen={onOpen} />
+              <ArticleCard key={n.id} item={n} variant="grid" />
             ))}
           </div>
         ) : null}
-        <div className="mt-10 text-center">
-          <Link to="/articles" className="text-sm font-semibold text-teal-deep hover:underline">
-            {t('home.readAllArticles')} →
-          </Link>
-        </div>
       </Container>
     </Section>
   )

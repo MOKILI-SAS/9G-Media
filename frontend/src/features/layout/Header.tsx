@@ -10,8 +10,8 @@ import { AuthModal } from '../auth/AuthModal'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'whitespace-nowrap border-b-2 border-transparent px-2 py-2 text-[12px] font-semibold tracking-wide text-white/75 transition hover:text-white xl:px-2.5 xl:text-[13px]',
-    isActive && 'border-teal text-teal',
+    'whitespace-nowrap border-b-2 border-transparent px-2.5 py-2 text-[12px] font-semibold tracking-wide text-white/80 transition hover:text-white xl:px-3 xl:text-[13px]',
+    isActive && 'border-teal text-teal font-bold',
   )
 
 export function Header() {
@@ -43,13 +43,22 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
-        <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMobileOpen(false)}>
-            <BrandLogo className="h-9 w-9 rounded-md sm:h-10 sm:w-10" />
-            <span className="font-display text-[15px] font-bold tracking-[0.04em] sm:text-base leading-none">9G MÉDIA</span>
+        <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Logo Brand */}
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 group" onClick={() => setMobileOpen(false)}>
+            <BrandLogo className="h-9 w-9 rounded-md sm:h-10 sm:w-10 transition-transform group-hover:scale-105" />
+            <div className="flex flex-col">
+              <span className="font-display text-[16px] font-extrabold tracking-[0.05em] sm:text-lg leading-none">
+                9G MÉDIA
+              </span>
+              <span className="text-[9px] uppercase tracking-[0.18em] text-teal font-medium mt-0.5">
+                Kinshasa · Panafricain
+              </span>
+            </div>
           </Link>
 
-          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex" aria-label="Principal">
+          {/* Desktop Navigation */}
+          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex" aria-label="Principal">
             {HEADER_NAV.map((item) => (
               <NavLink key={item.path} to={item.path} end={'end' in item && item.end} className={linkClass}>
                 {t(item.navKey)}
@@ -57,7 +66,20 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:ml-0">
+          {/* Actions: Search, User, Lang, Hamburger */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* Search Link */}
+            <Link
+              to="/recherche"
+              aria-label="Recherche sur 9G MÉDIA"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white transition"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+            </Link>
+
             {/* User Account / Login Button */}
             {user ? (
               <div className="relative">
@@ -68,7 +90,7 @@ export function Header() {
                 >
                   <img src={user.avatar} alt={user.name} className="h-6 w-6 rounded-full object-cover border border-teal" />
                   <span className="hidden sm:inline max-w-[100px] truncate">{user.name}</span>
-                  <span className="text-[10px] text-teal">▼</span>
+                  <span className="text-[9px] text-teal">▼</span>
                 </button>
 
                 {menuOpen && (
@@ -96,25 +118,27 @@ export function Header() {
                 onClick={() => setAuthOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:border-teal hover:text-teal transition"
               >
-                <span>👤</span>
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current stroke-2">
+                  <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
                 <span className="hidden sm:inline">Connexion</span>
               </button>
             )}
 
             {/* Language Switch */}
-            <div className="flex items-center text-[11px] font-semibold tracking-wider" role="group" aria-label="Language">
+            <div className="flex items-center rounded-full bg-white/5 p-0.5 text-[11px] font-bold border border-white/10" role="group" aria-label="Langue">
               <button
                 type="button"
-                className={cn('px-2 py-1', lang === 'fr' ? 'text-teal' : 'text-white/55 hover:text-white')}
+                className={cn('rounded-full px-2 py-0.5 transition', lang === 'fr' ? 'bg-teal text-ink font-extrabold' : 'text-white/60 hover:text-white')}
                 onClick={() => switchLang('fr')}
                 aria-pressed={lang === 'fr'}
               >
                 FR
               </button>
-              <span className="text-white/25">|</span>
               <button
                 type="button"
-                className={cn('px-2 py-1', lang === 'en' ? 'text-teal' : 'text-white/55 hover:text-white')}
+                className={cn('rounded-full px-2 py-0.5 transition', lang === 'en' ? 'bg-teal text-ink font-extrabold' : 'text-white/60 hover:text-white')}
                 onClick={() => switchLang('en')}
                 aria-pressed={lang === 'en'}
               >
@@ -125,18 +149,18 @@ export function Header() {
             {/* Mobile Hamburger */}
             <button
               type="button"
-              className="ml-1 inline-flex h-10 w-10 items-center justify-center text-white lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"
               aria-expanded={mobileOpen}
               aria-label={t('nav.menu')}
               onClick={() => setMobileOpen(!mobileOpen)}
             >
-              <span className="text-lg leading-none">{mobileOpen ? '✕' : '☰'}</span>
+              <span className="text-xl leading-none">{mobileOpen ? '✕' : '☰'}</span>
             </button>
           </div>
         </div>
 
         {mobileOpen ? (
-          <div className="border-t border-white/10 bg-ink px-4 py-3 lg:hidden">
+          <div className="border-t border-white/10 bg-ink px-4 py-4 lg:hidden">
             <nav className="flex flex-col divide-y divide-white/10" aria-label="Mobile">
               {HEADER_NAV.map((item) => (
                 <NavLink
@@ -144,11 +168,14 @@ export function Header() {
                   to={item.path}
                   end={'end' in item && item.end}
                   onClick={() => setMobileOpen(false)}
-                  className="py-3 text-sm font-medium text-white"
+                  className="py-3 text-sm font-semibold text-white hover:text-teal"
                 >
                   {t(item.navKey)}
                 </NavLink>
               ))}
+              <NavLink to="/recherche" onClick={() => setMobileOpen(false)} className="py-3 text-sm text-white/80">
+                🔍 Rechercher
+              </NavLink>
               <NavLink to="/mission" onClick={() => setMobileOpen(false)} className="py-3 text-sm text-white/80">
                 {t('nav.mission')}
               </NavLink>

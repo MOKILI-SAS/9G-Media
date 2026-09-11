@@ -1,11 +1,10 @@
 import { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArticleCard } from '../features/news/ArticleCard'
-import { ArticleReaderModal } from '../features/news/ArticleReaderModal'
 import { fetchNews } from '../shared/lib/api'
 import type { RubricSlug } from '../shared/config/site'
-import type { NewsDto } from '../shared/types/api'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { SocialShareButtons } from '../shared/ui/SocialShareButtons'
 import { Container, EmptyState, ErrorState, PageHero, Section, Spinner } from '../shared/ui/Section'
@@ -36,7 +35,6 @@ const DEFAULT_VIDEOS: Record<string, { url: string; title: string; excerpt: stri
 
 export function RubricPage({ rubric }: { rubric: RubricSlug }) {
   const { t, i18n } = useTranslation()
-  const [activeArticle, setActiveArticle] = useState<NewsDto | null>(null)
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
   const [likes, setLikes] = useState<{ [key: string]: { count: number; isLiked: boolean } }>({})
 
@@ -147,14 +145,13 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
                     </div>
 
                     {currentVideoItem && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveArticle(currentVideoItem)}
-                        className="inline-flex items-center gap-2 rounded-lg bg-teal px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition shadow"
+                      <Link
+                        to={`/lire/${currentVideoItem.slug}`}
+                        className="inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition shadow"
                       >
-                        <span>Lire l'enquête complète & réactions</span>
+                        <span>Lire l'article complet & réactions</span>
                         <span>→</span>
-                      </button>
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -253,7 +250,6 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
                     key={n.id}
                     item={n}
                     variant="grid"
-                    onOpen={(it) => setActiveArticle(it)}
                   />
                 ))}
               </div>
@@ -261,12 +257,6 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
           )}
         </Container>
       </Section>
-
-      {/* In-Place Article Reader Modal */}
-      <ArticleReaderModal
-        item={activeArticle}
-        onClose={() => setActiveArticle(null)}
-      />
     </>
   )
 }

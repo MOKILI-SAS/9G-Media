@@ -85,12 +85,18 @@ export function Hero() {
           <h1 className="font-display mt-4 text-4xl font-semibold leading-[1.1] sm:text-5xl lg:text-6xl">{t('hero.title')}</h1>
           <p className="mt-5 max-w-2xl text-base text-white/85 sm:text-lg">{t('hero.subtitle')}</p>
           <HeroSearch />
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               to="/articles"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-white/40 px-6 text-sm font-semibold text-white hover:bg-white hover:text-ink"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-teal px-7 text-sm font-bold text-ink hover:bg-teal-light transition shadow-lg"
             >
               {t('hero.ctaPrimary')}
+            </Link>
+            <Link
+              to="/emissions"
+              className="inline-flex h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-6 text-sm font-semibold text-white hover:bg-white hover:text-ink transition backdrop-blur-sm"
+            >
+              ▶ Nos Émissions
             </Link>
           </div>
           {useSlideshow ? (

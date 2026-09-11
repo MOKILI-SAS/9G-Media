@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { RUBRICS } from '../shared/config/site'
-import { fetchNewsItem } from '../shared/lib/api'
+import { fetchNews, fetchNewsItem } from '../shared/lib/api'
 import { formatDate } from '../shared/lib/format'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { SocialShareButtons } from '../shared/ui/SocialShareButtons'
@@ -29,11 +29,18 @@ export function ArticleDetailPage() {
   const [comments, setComments] = useState<CommentItem[]>([])
   const [newCommentText, setNewCommentText] = useState('')
   const [commentSuccess, setCommentSuccess] = useState(false)
+  const [commentError, setCommentError] = useState<string | null>(null)
 
   const query = useQuery({
     queryKey: ['news-item', slug, i18n.language],
     queryFn: () => fetchNewsItem(slug ?? ''),
     enabled: Boolean(slug),
+  })
+
+  // Also query related news for the sidebar
+  const relatedQuery = useQuery({
+    queryKey: ['news', i18n.language],
+    queryFn: () => fetchNews(),
   })
 
   useEffect(() => {
@@ -63,6 +70,7 @@ export function ArticleDetailPage() {
   const n = query.data
   const rubric = RUBRICS.find((r) => r.slug === n.rubric)
   const shareUrl = typeof window !== 'undefined' ? window.location.href : n.slug
+  const relatedArticles = (relatedQuery.data ?? []).filter((item) => item.slug !== n.slug).slice(0, 4)
 
   function handleLike() {
     if (!slug) return
@@ -72,236 +80,353 @@ export function ArticleDetailPage() {
 
   function handlePostComment(e: React.FormEvent) {
     e.preventDefault()
-    if (!slug || !newCommentText.trim()) return
+    setCommentError(null)
+
+    if (!newCommentText.trim()) {
+      setCommentError('Veuillez saisir votre message avant de publier.')
+      return
+    }
 
     if (!currentUser) {
+      // User is not logged in: pop up the AuthModal now!
       setAuthModalOpen(true)
       return
     }
 
-    const added = addArticleComment(slug, newCommentText, currentUser)
+    publishComment(currentUser)
+  }
+
+  function publishComment(author: UserProfile) {
+    if (!slug || !newCommentText.trim()) return
+    const added = addArticleComment(slug, newCommentText, author)
     setComments((prev) => [added, ...prev])
     setNewCommentText('')
     setCommentSuccess(true)
-    setTimeout(() => setCommentSuccess(false), 4000)
+    setTimeout(() => setCommentSuccess(false), 5000)
+  }
+
+  function handleAuthSuccess(newUser: UserProfile) {
+    setCurrentUser(newUser)
+    setAuthModalOpen(false)
+    // Automatically submit the pending comment!
+    if (newCommentText.trim()) {
+      publishComment(newUser)
+    }
   }
 
   return (
     <>
-      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[18rem] text-white sm:min-h-[22rem]">
-        <Container className="flex min-h-[18rem] flex-col justify-end py-12 sm:min-h-[22rem] sm:py-14">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal">
-            {rubric ? t(rubric.navKey) : n.rubric}
-          </p>
-          <h1 className="font-display mt-3 max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{n.title}</h1>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-white/80">
-              {t('news.author')} {n.author} · {t('news.published')} {formatDate(n.publishedAt, i18n.language)}
-            </p>
+      {/* Editorial Cover Header */}
+      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[20rem] text-white sm:min-h-[26rem]">
+        <Container className="flex min-h-[20rem] flex-col justify-end py-12 sm:min-h-[26rem] sm:py-16">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-teal px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow-sm">
+              {rubric ? t(rubric.navKey) : n.rubric}
+            </span>
+            {n.youtubeUrl && (
+              <span className="flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+                <svg viewBox="0 0 24 24" className="h-3 w-3 fill-current">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <span>Vidéo YouTube</span>
+              </span>
+            )}
+          </div>
+
+          <h1 className="font-display mt-4 max-w-4xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl text-white drop-shadow-sm">
+            {n.title}
+          </h1>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-4">
+            <div className="flex items-center gap-3 text-sm text-white/90">
+              <span className="font-semibold text-white">{n.author}</span>
+              <span>·</span>
+              <span>{formatDate(n.publishedAt, i18n.language)}</span>
+            </div>
+
+            {/* Quick Header Like Button */}
             <button
               type="button"
               onClick={handleLike}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold transition shadow ${
-                likes.isLiked ? 'bg-red-500 text-white' : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition shadow-lg ${
+                likes.isLiked
+                  ? 'bg-red-500 text-white hover:bg-red-600'
+                  : 'bg-white/15 text-white hover:bg-white/25 backdrop-blur-md border border-white/20'
               }`}
             >
-              <span>{likes.isLiked ? '❤️' : '🤍'}</span>
-              <span>{likes.isLiked ? 'J’aime cet article' : 'Liker'} ({likes.count})</span>
+              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+              <span>{likes.isLiked ? 'Aimé' : 'J’aime'}</span>
+              <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-extrabold">{likes.count}</span>
             </button>
           </div>
         </Container>
       </CoverPanel>
 
-      <Section>
-        <Container className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-14">
-          <div className="space-y-8">
+      {/* Main Content Layout */}
+      <Section className="py-10 sm:py-14">
+        <Container className="grid gap-12 lg:grid-cols-12 lg:gap-14">
+          {/* Article Reading Column */}
+          <div className="space-y-10 lg:col-span-8">
             {/* Embedded YouTube Video if present */}
             {n.youtubeUrl ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <YouTubePlayer url={n.youtubeUrl} title={n.title} />
-                <p className="text-xs text-neutral/60 italic">Lecteur Vidéo Officiel 9G MÉDIA (YouTube)</p>
+                <div className="flex items-center justify-between text-xs text-neutral/60">
+                  <span className="italic">Lecteur Vidéo Officiel 9G MÉDIA — Kinshasa</span>
+                  <span className="font-semibold text-red-600">HD 1080p</span>
+                </div>
               </div>
             ) : null}
 
-            {/* Custom Image if present and not video */}
+            {/* Custom Header Image if present and not video */}
             {!n.youtubeUrl && n.imageUrl ? (
-              <div className="overflow-hidden rounded-xl border border-base-300 shadow-sm">
-                <img src={n.imageUrl} alt={n.title} className="w-full max-h-[480px] object-cover" />
+              <div className="overflow-hidden rounded-2xl border border-base-300 shadow-sm">
+                <img src={n.imageUrl} alt={n.title} className="w-full max-h-[500px] object-cover" />
               </div>
             ) : null}
 
             {/* Article Body */}
-            <BodyText text={n.body} className="max-w-3xl text-[17px] leading-8" />
-
-            {/* Like and Social Share bar */}
-            <div className="rounded-2xl border border-base-300 bg-base-200/50 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-neutral/60">
-                  Partager l’article
-                </p>
-                <div className="mt-2">
-                  <SocialShareButtons title={n.title} url={shareUrl} />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleLike}
-                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition shadow ${
-                  likes.isLiked ? 'bg-red-500 text-white' : 'bg-base-100 text-ink hover:bg-base-300'
-                }`}
-              >
-                <span>{likes.isLiked ? '❤️ Vous avez aimé' : '🤍 J’aime cet article'}</span>
-                <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs font-extrabold">
-                  {likes.count}
-                </span>
-              </button>
+            <div className="prose-article">
+              <BodyText text={n.body} className="max-w-none text-[17px] sm:text-[18px] leading-relaxed text-ink/90 font-normal" />
             </div>
 
-            {/* Comments Section */}
-            <div className="border-t border-base-300 pt-8">
-              <h3 className="font-display text-2xl font-bold text-ink mb-1">
-                Commentaires & Réactions ({comments.length})
-              </h3>
+            {/* Polished Engagement & Social Share Bar */}
+            <div className="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-neutral/70 mb-3">
+                    Partager sur vos réseaux :
+                  </h4>
+                  <SocialShareButtons title={n.title} url={shareUrl} />
+                </div>
+
+                <div className="border-t sm:border-t-0 sm:border-l border-base-200 pt-4 sm:pt-0 sm:pl-6 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleLike}
+                    className={`inline-flex items-center gap-2.5 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition shadow-sm ${
+                      likes.isLiked
+                        ? 'bg-red-500 text-white hover:bg-red-600'
+                        : 'border border-base-300 bg-base-200 text-ink hover:border-red-400 hover:text-red-500'
+                    }`}
+                  >
+                    <svg viewBox="0 0 24 24" className={`h-4 w-4 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
+                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                    </svg>
+                    <span>{likes.isLiked ? 'Article aimé' : 'J’aime'}</span>
+                    <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs font-extrabold">{likes.count}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Comments & Discussion Section */}
+            <div className="border-t border-base-300 pt-10" id="commentaires">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                  Commentaires & Analyses ({comments.length})
+                </h3>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-deep">Espace Débat</span>
+              </div>
               <p className="text-xs text-neutral/60 mb-6">
-                Participez à la discussion publique avec les journalistes et la communauté panafricaine.
+                Échangez avec la rédaction et les lecteurs de 9G MÉDIA en Afrique et dans la diaspora.
               </p>
 
-              {/* Comment Input / Auth Gate */}
-              <div className="rounded-2xl border border-base-300 bg-base-200/50 p-5 mb-8">
-                {currentUser ? (
-                  <form onSubmit={handlePostComment} className="space-y-3">
-                    <div className="flex items-center justify-between text-xs text-neutral/70">
-                      <div className="flex items-center gap-2">
+              {/* Seamless Comment Input Form (Always Open to Everyone) */}
+              <div className="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm mb-10">
+                <form onSubmit={handlePostComment} className="space-y-4">
+                  {currentUser ? (
+                    <div className="flex items-center justify-between text-xs pb-3 border-b border-base-200">
+                      <div className="flex items-center gap-2.5">
                         <img
                           src={currentUser.avatar}
                           alt={currentUser.name}
-                          className="h-6 w-6 rounded-full object-cover border border-teal"
+                          className="h-7 w-7 rounded-full object-cover border border-teal"
                         />
                         <span>
                           Connecté en tant que <strong className="text-ink">{currentUser.name}</strong>
                         </span>
                       </div>
-                      <span className="text-[11px] text-teal font-semibold">Membre vérifié</span>
+                      <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-teal-deep">
+                        Membre vérifié
+                      </span>
                     </div>
+                  ) : (
+                    <div className="flex items-center gap-2 pb-2 text-xs text-neutral/70">
+                      <span className="flex h-2 w-2 rounded-full bg-teal animate-pulse" />
+                      <span className="font-semibold text-ink">Laisser un commentaire ou réagir</span>
+                      <span className="text-neutral/45 text-[11px]">— Rédigez librement, votre compte se valide à l'envoi</span>
+                    </div>
+                  )}
 
+                  <div>
                     <textarea
                       rows={3}
                       value={newCommentText}
-                      onChange={(e) => setNewCommentText(e.target.value)}
-                      placeholder="Exprimez votre avis, posez une question ou partagez une information..."
-                      required
-                      className="w-full rounded-xl border border-base-300 bg-base-100 p-3.5 text-sm text-ink placeholder-neutral/40 focus:border-teal focus:outline-none"
+                      onChange={(e) => {
+                        setNewCommentText(e.target.value)
+                        setCommentError(null)
+                      }}
+                      placeholder="Partagez votre point de vue, une information complémentaire ou votre analyse..."
+                      className="w-full rounded-xl border border-base-300 bg-base-50 p-4 text-sm text-ink placeholder-neutral/40 focus:border-teal focus:bg-white focus:outline-none transition leading-relaxed"
                     />
-
-                    {commentSuccess && (
-                      <p className="text-xs font-semibold text-teal-deep">
-                        ✓ Votre commentaire a été publié avec succès !
-                      </p>
-                    )}
-
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-teal px-5 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition shadow"
-                      >
-                        Publier mon commentaire
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="text-center py-4">
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-teal/15 text-teal mb-2">
-                      💬
-                    </div>
-                    <h4 className="text-sm font-bold text-ink">
-                      Vous souhaitez laisser un commentaire ou réagir ?
-                    </h4>
-                    <p className="mt-1 text-xs text-neutral/70 max-w-md mx-auto">
-                      Un compte gratuit est nécessaire pour garantir des débats respectueux et vérifiés.
-                    </p>
-                    <div className="mt-4">
-                      <button
-                        type="button"
-                        onClick={() => setAuthModalOpen(true)}
-                        className="rounded-lg bg-teal px-5 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition shadow"
-                      >
-                        Créer un compte ou se connecter
-                      </button>
-                    </div>
                   </div>
-                )}
+
+                  {commentError && (
+                    <p className="text-xs font-semibold text-red-600 flex items-center gap-1">
+                      <span>⚠️</span>
+                      <span>{commentError}</span>
+                    </p>
+                  )}
+
+                  {commentSuccess && (
+                    <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                      <span className="text-base">✓</span>
+                      <span>Votre commentaire a été publié avec succès sur l'article !</span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] text-neutral/50">
+                      Modération éditoriale active · Respect des règles de la communauté
+                    </span>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-teal px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-ink shadow hover:bg-teal/80 transition"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                      </svg>
+                      <span>Publier mon commentaire</span>
+                    </button>
+                  </div>
+                </form>
               </div>
 
               {/* List of comments */}
               <div className="space-y-4">
                 {comments.length === 0 ? (
-                  <p className="text-center py-6 text-xs text-neutral/50 italic">
-                    Aucun commentaire pour l'instant. Soyez le premier à donner votre avis !
-                  </p>
+                  <div className="rounded-xl border border-dashed border-base-300 py-10 text-center">
+                    <p className="text-sm font-medium text-neutral/60">Aucun commentaire pour l'instant.</p>
+                    <p className="text-xs text-neutral/40 mt-1">Soyez le premier à partager votre analyse sur ce sujet !</p>
+                  </div>
                 ) : (
-                  comments.map((comm) => (
-                    <div
-                      key={comm.id}
-                      className="rounded-xl border border-base-300 bg-base-100 p-4 shadow-sm"
+                  comments.map((c) => (
+                    <article
+                      key={c.id}
+                      className="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-xs transition hover:border-base-400"
                     >
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-3">
                           <img
-                            src={comm.authorAvatar}
-                            alt={comm.authorName}
-                            className="h-7 w-7 rounded-full object-cover bg-teal/20"
+                            src={c.authorAvatar}
+                            alt={c.authorName}
+                            className="h-9 w-9 rounded-full object-cover border border-base-300"
                           />
                           <div>
-                            <span className="text-xs font-bold text-ink">{comm.authorName}</span>
-                            <span className="ml-2 text-[10px] text-neutral/50">
-                              {new Date(comm.createdAt).toLocaleDateString('fr-FR', {
-                                day: 'numeric',
+                            <h4 className="text-sm font-bold text-ink">{c.authorName}</h4>
+                            <p className="text-[11px] text-neutral/45">
+                              {new Date(c.createdAt).toLocaleDateString('fr-FR', {
+                                day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
                               })}
-                            </span>
+                            </p>
                           </div>
                         </div>
-                        {comm.likes > 0 && (
-                          <span className="text-[11px] font-semibold text-neutral/60">
-                            ❤️ {comm.likes}
-                          </span>
-                        )}
+
+                        <span className="rounded-full bg-base-200 px-2 py-0.5 text-[10px] font-bold text-neutral/60 uppercase">
+                          Lecteur 9G
+                        </span>
                       </div>
-                      <p className="mt-2 text-sm text-neutral/85 leading-relaxed pl-9">
-                        {comm.content}
-                      </p>
-                    </div>
+
+                      <p className="mt-3.5 text-sm leading-relaxed text-ink/85">{c.content}</p>
+                    </article>
                   ))
                 )}
               </div>
             </div>
           </div>
 
-          <aside className="space-y-6">
-            <div className="border border-base-300 bg-base-200 p-5 text-center rounded-xl">
-              <p className="text-sm font-medium text-ink">{t('news.share')}</p>
-              <div className="mt-4 flex justify-center">
-                <QRCodeSVG value={shareUrl} size={140} fgColor="#041C1C" />
+          {/* Sidebar Column */}
+          <aside className="space-y-8 lg:col-span-4">
+            {/* Quick Share Card with QR Code */}
+            <div className="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-ink mb-1">
+                📱 Partage Mobile & QR Code
+              </h3>
+              <p className="text-xs text-neutral/60 mb-4">
+                Scannez pour lire instantanément cet article sur votre smartphone.
+              </p>
+              <div className="flex justify-center p-4 bg-white rounded-xl border border-base-200">
+                <QRCodeSVG value={shareUrl} size={150} level="M" />
               </div>
-              {rubric ? (
-                <Link to={rubric.path} className="mt-4 inline-block text-sm font-semibold text-teal-deep hover:underline">
-                  {t(rubric.navKey)} →
+            </div>
+
+            {/* Related Articles Card */}
+            {relatedArticles.length > 0 && (
+              <div className="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm">
+                <h3 className="font-bold text-xs uppercase tracking-wider text-teal-deep mb-4 pb-2 border-b border-base-200">
+                  À Découvrir Également
+                </h3>
+                <div className="space-y-4">
+                  {relatedArticles.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={`/lire/${item.slug}`}
+                      className="group flex gap-3 pb-3 border-b border-base-200 last:border-b-0 last:pb-0"
+                    >
+                      {item.imageUrl && (
+                        <img
+                          src={item.imageUrl}
+                          alt=""
+                          className="h-16 w-20 rounded-lg object-cover shrink-0 group-hover:opacity-90 transition"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-teal-deep">
+                          {item.rubric}
+                        </span>
+                        <h4 className="text-xs font-bold leading-snug text-ink group-hover:text-teal-deep line-clamp-2 mt-0.5">
+                          {item.title}
+                        </h4>
+                        <p className="text-[10px] text-neutral/50 mt-1">{formatDate(item.publishedAt, i18n.language)}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Editorial Charter Box */}
+            <div className="rounded-2xl border border-teal/30 bg-teal/5 p-6">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-teal-deep">
+                Charte Déontologique 9G MÉDIA
+              </h4>
+              <p className="mt-2 text-xs leading-relaxed text-neutral/70">
+                Informations vérifiées, rigueur d'enquête et perspective panafricaine indépendante. Les opinions exprimées en commentaires engagent leurs auteurs.
+              </p>
+              <div className="mt-4 pt-3 border-t border-teal/20">
+                <Link to="/contact" className="text-xs font-bold text-teal-deep hover:underline">
+                  Contacter la rédaction de Kinshasa →
                 </Link>
-              ) : null}
+              </div>
             </div>
           </aside>
         </Container>
       </Section>
 
+      {/* Auth Modal Triggered on Submit when not logged in */}
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
-        onSuccess={(user) => {
-          setCurrentUser(user)
-          setAuthModalOpen(false)
-        }}
+        onSuccess={handleAuthSuccess}
+        title="Créer un compte pour publier votre commentaire"
+        subtitle="Un profil gratuit est nécessaire pour signer vos contributions et garantir des échanges constructifs sur 9G MÉDIA."
       />
     </>
   )

@@ -6,9 +6,7 @@ import { Hero } from '../features/hero/Hero'
 import { ArtistsSection } from '../features/news/ArtistsSection'
 import { FeaturedNews } from '../features/news/FeaturedNews'
 import { ArticleCard } from '../features/news/ArticleCard'
-import { ArticleReaderModal } from '../features/news/ArticleReaderModal'
 import { fetchNews } from '../shared/lib/api'
-import type { NewsDto } from '../shared/types/api'
 import { Container, ErrorState, Section, Spinner } from '../shared/ui/Section'
 
 const ARTIST_RUBRICS = new Set(['plateau-jeunes'])
@@ -25,7 +23,6 @@ export function HomePage() {
   const { t, i18n } = useTranslation()
   const isEn = i18n.language.startsWith('en')
   const [selectedTab, setSelectedTab] = useState<string>('all')
-  const [activeArticle, setActiveArticle] = useState<NewsDto | null>(null)
 
   const news = useQuery({ queryKey: ['news', i18n.language], queryFn: () => fetchNews() })
   const all = news.data ?? []
@@ -76,17 +73,13 @@ export function HomePage() {
         <FeaturedNews
           featured={featured}
           rest={infoPool}
-          onOpen={(item) => setActiveArticle(item)}
         />
       ) : null}
 
       {/* 2. Plateau des Jeunes & Voix Émergentes */}
-      <ArtistsSection
-        items={artistItems}
-        onOpen={(item) => setActiveArticle(item)}
-      />
+      <ArtistsSection items={artistItems} />
 
-      {/* 3. Le Grand Fil Editorial Panafricain (Articles mis en avant) */}
+      {/* 3. Le Grand Fil Editorial Panafricain */}
       <Section className="bg-base-100 border-t border-base-300">
         <Container>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-base-300">
@@ -124,13 +117,12 @@ export function HomePage() {
           </div>
 
           {/* Articles Grid */}
-          <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredFeed.map((item) => (
               <ArticleCard
                 key={item.id}
                 item={item}
                 variant="grid"
-                onOpen={(it) => setActiveArticle(it)}
               />
             ))}
           </div>
@@ -140,17 +132,11 @@ export function HomePage() {
               to="/articles"
               className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-8 text-sm font-bold text-white hover:bg-teal hover:text-ink transition shadow-lg"
             >
-              {isEn ? 'Explore All Published Articles →' : 'Explorer tous les articles publiés →'}
+              {isEn ? 'Explorer tous les articles publiés →' : 'Explorer tous les articles publiés →'}
             </Link>
           </div>
         </Container>
       </Section>
-
-      {/* In-Place Article Reader Modal */}
-      <ArticleReaderModal
-        item={activeArticle}
-        onClose={() => setActiveArticle(null)}
-      />
     </>
   )
 }
