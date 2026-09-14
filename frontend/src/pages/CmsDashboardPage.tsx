@@ -66,11 +66,29 @@ export function CmsDashboardPage() {
   }
 
   // Active Navigation Tab
-  const [activeTab, setActiveTab] = useState<'articles' | 'editor' | 'media' | 'subscribers' | 'team' | 'analytics'>('articles')
+  const [activeTab, setActiveTab] = useState<'articles' | 'emissions' | 'services' | 'editor' | 'media' | 'subscribers' | 'team' | 'analytics'>('articles')
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRubric, setSelectedRubric] = useState<string>('all')
   const [articles, setArticles] = useState<CatalogNews[]>([])
+
+  // Bookings / Services State
+  interface BookingRow {
+    reference: string
+    serviceSlug: string
+    serviceTitle: string
+    fullName: string
+    email: string
+    emailRaw?: string
+    country: string
+    profile: string
+    sector?: string | null
+    status: string
+    createdAt: string
+    phone?: string
+  }
+  const [bookings, setBookings] = useState<BookingRow[]>([])
+  const [bookingFilter, setBookingFilter] = useState('all')
 
   // Media Manager Modal State
   const [isMediaManagerOpen, setIsMediaManagerOpen] = useState(false)
@@ -111,6 +129,57 @@ export function CmsDashboardPage() {
 
   // Toast Notification
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+
+  const reloadBookings = () => {
+    try {
+      const raw = localStorage.getItem('9g-bookings')
+      if (raw) {
+        setBookings(JSON.parse(raw))
+      } else {
+        const defaults: BookingRow[] = [
+          {
+            reference: '9G-BK-2026-8841',
+            serviceSlug: 'couverture-mediatique',
+            serviceTitle: 'Couverture médiatique & Reportage terrain',
+            fullName: 'Kabasele Mukendi',
+            email: 'k***@entreprise.cd',
+            emailRaw: 'contact@kabasele-holding.cd',
+            country: 'RDC',
+            profile: 'entreprise',
+            status: 'confirmed',
+            createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+            phone: '+243 814 231 661',
+          },
+          {
+            reference: '9G-BK-2026-7729',
+            serviceSlug: 'plateau-tv',
+            serviceTitle: 'Location Plateau TV & Émission Sponsorisée',
+            fullName: 'Priscille Makiese',
+            email: 'p***@diaspora.org',
+            emailRaw: 'priscille.makiese@diaspora.org',
+            country: 'France / Belgique',
+            profile: 'diaspora',
+            status: 'pending',
+            createdAt: new Date(Date.now() - 86400000).toISOString(),
+            phone: '+33 6 12 34 56 78',
+          },
+        ]
+        setBookings(defaults)
+        localStorage.setItem('9g-bookings', JSON.stringify(defaults))
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const handleDeleteBooking = (ref: string) => {
+    if (window.confirm(`Supprimer la réservation ${ref} ?`)) {
+      const updated = bookings.filter((b) => b.reference !== ref)
+      setBookings(updated)
+      localStorage.setItem('9g-bookings', JSON.stringify(updated))
+      showToast('Réservation supprimée.')
+    }
+  }
 
   const reloadArticles = () => {
     const newsDtos = listNews('fr')
@@ -163,6 +232,7 @@ export function CmsDashboardPage() {
     reloadArticles()
     reloadTeam()
     reloadSubscribers()
+    reloadBookings()
   }, [])
 
   const showToast = (msg: string) => {
@@ -183,7 +253,7 @@ export function CmsDashboardPage() {
     }
   }
 
-  const handleOpenNew = () => {
+  const handleOpenNewArticle = () => {
     setEditingId(null)
     setTitle('')
     setSlug('')
@@ -197,6 +267,23 @@ export function CmsDashboardPage() {
     setIsPublished(true)
     setActiveTab('editor')
   }
+
+  const handleOpenNewEmission = () => {
+    setEditingId(null)
+    setTitle('')
+    setSlug('')
+    setRubric('emissions')
+    setAuthor('Équipe TV 9G MÉDIA')
+    setExcerpt('')
+    setBody('')
+    setYoutubeUrl('https://www.youtube.com/watch?v=')
+    setImageUrl('')
+    setCoverTone('teal')
+    setIsPublished(true)
+    setActiveTab('editor')
+  }
+
+  const handleOpenNew = handleOpenNewArticle
 
   const handleOpenEdit = (art: CatalogNews) => {
     setEditingId(art.id)
@@ -299,8 +386,9 @@ export function CmsDashboardPage() {
 
     localStorage.setItem(customKey, JSON.stringify(stored))
     reloadArticles()
-    showToast(editingId ? '✓ Article mis à jour avec succès !' : '✓ Nouvel article publié avec succès !')
-    setActiveTab('articles')
+    const isVideoRubric = ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(rubric) || !!youtubeUrl.trim()
+    showToast(editingId ? (isVideoRubric ? '✓ Émission mise à jour !' : '✓ Article mis à jour !') : (isVideoRubric ? '✓ Nouvelle émission publiée !' : '✓ Nouvel article publié !'))
+    setActiveTab(isVideoRubric ? 'emissions' : 'articles')
   }
 
   const handleDeleteArticle = (id: string) => {
@@ -426,14 +514,32 @@ export function CmsDashboardPage() {
     }, 1200)
   }
 
-  // Filtered lists
+  // Filtered lists: Strict separation between Articles (written), Emissions (videos), and Services
   const filteredArticles = articles.filter((a) => {
+    const isWritten = !a.youtubeUrl || a.rubric === 'articles'
+    if (!isWritten) return false
     const matchSearch =
       a.titleFr.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.excerptFr.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.authorFr.toLowerCase().includes(searchTerm.toLowerCase())
     const matchRubric = selectedRubric === 'all' || a.rubric === selectedRubric
     return matchSearch && matchRubric
+  })
+
+  const filteredEmissions = articles.filter((a) => {
+    const isVideo = !!a.youtubeUrl || ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(a.rubric)
+    if (!isVideo) return false
+    const matchSearch =
+      a.titleFr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      a.excerptFr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      a.authorFr.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchRubric = selectedRubric === 'all' || a.rubric === selectedRubric
+    return matchSearch && matchRubric
+  })
+
+  const filteredBookings = bookings.filter((b) => {
+    if (bookingFilter === 'all') return true
+    return b.status === bookingFilter || b.profile === bookingFilter || b.serviceSlug === bookingFilter
   })
 
   const filteredSubscribers = subscribers.filter((s) =>
@@ -570,8 +676,8 @@ export function CmsDashboardPage() {
             </Link>
           </div>
 
-          {/* Clean Navigation Tabs */}
-          <nav className="flex items-center gap-1 overflow-x-auto py-1">
+          {/* Clean Navigation Tabs: Dedicated per concept */}
+          <nav className="flex items-center gap-1.5 overflow-x-auto py-1">
             <button
               onClick={() => setActiveTab('articles')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
@@ -580,30 +686,44 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>📰 Articles & Vidéos</span>
+              <span>📰 Articles</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                 activeTab === 'articles' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
               }`}>
-                {articles.length}
+                {articles.filter((a) => !a.youtubeUrl || a.rubric === 'articles').length}
               </span>
             </button>
 
             <button
-              onClick={handleOpenNew}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === 'editor' && !editingId
-                  ? 'bg-teal text-ink shadow-md'
-                  : 'text-teal hover:bg-teal/10'
+              onClick={() => setActiveTab('emissions')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
+                activeTab === 'emissions'
+                  ? 'bg-teal text-ink shadow-md shadow-teal/10'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>✨ Rédiger</span>
+              <span>📺 Émissions & Vidéos</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                activeTab === 'emissions' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
+              }`}>
+                {articles.filter((a) => !!a.youtubeUrl || ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(a.rubric)).length}
+              </span>
             </button>
 
             <button
-              onClick={() => openMediaManager('general')}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-900"
+              onClick={() => setActiveTab('services')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
+                activeTab === 'services'
+                  ? 'bg-teal text-ink shadow-md shadow-teal/10'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+              }`}
             >
-              <span>📁 Médiathèque</span>
+              <span>💼 Services & Devis</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                activeTab === 'services' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
+              }`}>
+                {bookings.length}
+              </span>
             </button>
 
             <button
@@ -649,6 +769,31 @@ export function CmsDashboardPage() {
               <span>📊 Statistiques</span>
             </button>
           </nav>
+
+          {/* Quick Creation CTA Buttons */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleOpenNewArticle}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                activeTab === 'editor' && rubric === 'articles'
+                  ? 'bg-teal text-ink shadow-md'
+                  : 'bg-teal/15 text-teal hover:bg-teal hover:text-ink'
+              }`}
+            >
+              <span>✍️ Nouvel Article</span>
+            </button>
+
+            <button
+              onClick={handleOpenNewEmission}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                activeTab === 'editor' && rubric !== 'articles'
+                  ? 'bg-red-500 text-white shadow-md'
+                  : 'bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white'
+              }`}
+            >
+              <span>▶️ Nouvelle Émission</span>
+            </button>
+          </div>
 
           {/* User Profile & Actions */}
           <div className="flex items-center gap-3">
@@ -943,6 +1088,318 @@ export function CmsDashboardPage() {
         )}
 
         {/* ========================================================================= */}
+        {/* TAB: EMISSIONS & YOUTUBE VIDEOS                                           */}
+        {/* ========================================================================= */}
+        {activeTab === 'emissions' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Header Description */}
+            <div className="bg-gradient-to-r from-red-950/40 via-slate-900 to-slate-900/60 p-5 rounded-2xl border border-red-900/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-red-400 font-bold block mb-1">
+                  Chaîne Multimédia & Studio Audiovisuel
+                </span>
+                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                  <span>📺 Émissions & Vidéos YouTube</span>
+                  <span className="text-xs rounded-full bg-red-600 text-white font-bold px-2 py-0.5">
+                    {filteredEmissions.length} en ligne
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+                  Espace réservé à la gestion des émissions vidéo (TASIZOMO, Plateau des Jeunes, NTOKI YA KONGO, Documentaires, etc.).
+                  Chaque publication intègre son lien YouTube direct, son lecteur fluide et sa fiche descriptive.
+                </p>
+              </div>
+
+              <button
+                onClick={handleOpenNewEmission}
+                className="btn btn-sm bg-red-600 hover:bg-red-500 text-white font-bold border-none rounded-xl shadow-lg shadow-red-600/20 px-4 self-start md:self-auto shrink-0"
+              >
+                ▶️ Ajouter une Vidéo / Émission
+              </button>
+            </div>
+
+            {/* Video Content Grid */}
+            {filteredEmissions.length === 0 ? (
+              <div className="py-20 text-center bg-slate-900/30 rounded-2xl border border-slate-800/50">
+                <p className="text-4xl mb-3">📺</p>
+                <h3 className="text-base font-bold text-white">Aucune émission ou vidéo trouvée</h3>
+                <p className="text-xs text-slate-400 mt-1">Ajoutez votre première émission YouTube pour l'afficher sur le site.</p>
+                <button
+                  onClick={handleOpenNewEmission}
+                  className="mt-4 btn btn-xs bg-red-600 hover:bg-red-500 text-white border-none rounded-lg"
+                >
+                  ▶️ Créer une émission
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredEmissions.map((art) => (
+                  <div
+                    key={art.id}
+                    className="group rounded-2xl border border-slate-800/80 bg-slate-900/70 hover:border-red-900/40 transition overflow-hidden flex flex-col justify-between shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+                  >
+                    {/* Media Thumbnail */}
+                    <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
+                      {art.imageUrl ? (
+                        <img
+                          src={art.imageUrl}
+                          alt={art.titleFr}
+                          className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center bg-slate-950 text-red-500 font-display text-2xl font-black">
+                          ▶ 9G TV
+                        </div>
+                      )}
+
+                      {/* Video Badge */}
+                      <div className="absolute top-2.5 left-2.5 rounded-full bg-red-600 text-white px-2.5 py-0.5 text-[10px] font-bold flex items-center gap-1 shadow-md">
+                        <span>▶ YouTube</span>
+                      </div>
+
+                      {/* Rubric Tag */}
+                      <div className="absolute bottom-2.5 left-2.5 rounded-lg bg-black/80 backdrop-blur-sm text-teal text-[10px] font-bold px-2 py-0.5 border border-teal/30">
+                        {RUBRIC_LABELS[art.rubric] || art.rubric}
+                      </div>
+                    </div>
+
+                    {/* Content Details */}
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="font-bold text-white text-sm line-clamp-2 leading-snug group-hover:text-red-400 transition">
+                          {art.titleFr}
+                        </h4>
+                        <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">
+                          {art.excerptFr || 'Aucun résumé renseigné.'}
+                        </p>
+                      </div>
+
+                      <div className="pt-3 mt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                        <span className="truncate text-teal font-semibold">{art.authorFr}</span>
+                        <span className="font-mono text-slate-500 shrink-0">{art.publishedAt}</span>
+                      </div>
+                    </div>
+
+                    {/* Actions Footer */}
+                    <div className="px-4 py-3 bg-slate-950/60 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={`/lire/${art.slug}`}
+                          target="_blank"
+                          className="text-xs text-slate-400 hover:text-white transition flex items-center gap-1"
+                        >
+                          <span>👁️</span>
+                          <span>Voir</span>
+                        </Link>
+                        {art.youtubeUrl && (
+                          <a
+                            href={art.youtubeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-red-400 hover:text-red-300 transition flex items-center gap-1"
+                          >
+                            <span>▶ YouTube</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleOpenEdit(art)}
+                          className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-slate-200 border-none rounded-lg font-bold"
+                        >
+                          ✏️ Éditer
+                        </button>
+                        <button
+                          onClick={() => handleDeleteArticle(art.id)}
+                          className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB: SERVICES & RESERVATIONS                                              */}
+        {/* ========================================================================= */}
+        {activeTab === 'services' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Header Summary */}
+            <div className="bg-gradient-to-r from-teal/10 via-slate-900 to-slate-900/60 p-5 rounded-2xl border border-teal/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-teal font-bold block mb-1">
+                  Prestations Commerciales & Régie 9G
+                </span>
+                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                  <span>💼 Demandes de Devis & Réservations</span>
+                  <span className="text-xs rounded-full bg-teal text-ink font-bold px-2 py-0.5">
+                    {filteredBookings.length} demandes
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+                  Suivi des réservations envoyées en ligne : Couverture médiatique, Location de Plateau TV, Régie de diffusion et Formations.
+                  Vous pouvez directement relancer les clients par WhatsApp ou par e-mail en un clic.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href="https://wa.me/243814231661"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm bg-[#25D366] hover:bg-[#20ba59] text-white font-bold border-none rounded-xl shadow-lg shadow-[#25D366]/20 px-4 flex items-center gap-1.5"
+                >
+                  <span>💬 WhatsApp (+243 814 231 661)</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Quick Metrics */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Total Demandes</span>
+                <span className="font-display font-black text-2xl text-white mt-1 block">{bookings.length}</span>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">En Attente</span>
+                <span className="font-display font-black text-2xl text-amber-400 mt-1 block">
+                  {bookings.filter((b) => b.status === 'pending').length}
+                </span>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Confirmées</span>
+                <span className="font-display font-black text-2xl text-teal mt-1 block">
+                  {bookings.filter((b) => b.status === 'confirmed').length}
+                </span>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Délai Réponse Moyen</span>
+                <span className="font-display font-black text-2xl text-white mt-1 block">&lt; 2h</span>
+              </div>
+            </div>
+
+            {/* Table of Bookings */}
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 overflow-hidden shadow-lg">
+              <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h4 className="font-bold text-white text-sm">Liste des Réservations Reçues</h4>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={bookingFilter}
+                    onChange={(e) => setBookingFilter(e.target.value)}
+                    className="select select-xs select-bordered bg-slate-950 text-white border-slate-700 rounded-lg text-xs"
+                  >
+                    <option value="all">Tous les statuts & profils</option>
+                    <option value="pending">En attente</option>
+                    <option value="confirmed">Confirmées</option>
+                    <option value="entreprise">Entreprises</option>
+                    <option value="diaspora">Diaspora</option>
+                  </select>
+                </div>
+              </div>
+
+              {filteredBookings.length === 0 ? (
+                <div className="p-10 text-center text-slate-400 text-xs">
+                  Aucune demande ne correspond au filtre sélectionné.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="table w-full text-left text-xs">
+                    <thead className="bg-slate-950 text-slate-400 uppercase font-bold border-b border-slate-800">
+                      <tr>
+                        <th className="py-3 px-4">Réf.</th>
+                        <th className="py-3 px-4">Client</th>
+                        <th className="py-3 px-4">Prestation</th>
+                        <th className="py-3 px-4">Profil / Pays</th>
+                        <th className="py-3 px-4">Statut</th>
+                        <th className="py-3 px-4 text-right">Actions Directes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {filteredBookings.map((b) => {
+                        const clientPhone = b.phone || '+243 814 231 661'
+                        const cleanPhone = clientPhone.replace(/[^0-9]/g, '')
+                        const waLink = `https://wa.me/${cleanPhone || '243814231661'}?text=Bonjour%20${encodeURIComponent(
+                          b.fullName,
+                        )},%209G%20MÉDIA%20fait%20suite%20à%20votre%20réservation%20(${encodeURIComponent(b.reference)})%20pour%20${encodeURIComponent(
+                          b.serviceTitle,
+                        )}.`
+
+                        return (
+                          <tr key={b.reference} className="hover:bg-slate-800/40 transition">
+                            <td className="py-3 px-4 font-mono font-bold text-teal">{b.reference}</td>
+                            <td className="py-3 px-4">
+                              <p className="font-bold text-white">{b.fullName}</p>
+                              <p className="text-[11px] text-slate-400 font-mono">{b.emailRaw || b.email}</p>
+                              {b.phone && <p className="text-[10px] text-slate-500 font-mono">{b.phone}</p>}
+                            </td>
+                            <td className="py-3 px-4">
+                              <p className="font-semibold text-slate-200">{b.serviceTitle}</p>
+                              <p className="text-[10px] text-slate-500">
+                                Reçu le {new Date(b.createdAt).toLocaleDateString('fr-FR')}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-300 inline-block mb-0.5">
+                                {b.profile}
+                              </span>
+                              <p className="text-[11px] text-slate-400">{b.country}</p>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                                  b.status === 'confirmed'
+                                    ? 'bg-teal/20 text-teal'
+                                    : 'bg-amber-500/20 text-amber-300'
+                                }`}
+                              >
+                                {b.status === 'confirmed' ? '✓ Confirmé' : '⏳ En attente'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <a
+                                  href={waLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn btn-xs bg-[#25D366]/20 text-[#25D366] hover:bg-[#25D366] hover:text-white border-none rounded-lg font-bold"
+                                  title="Ouvrir WhatsApp"
+                                >
+                                  💬 WhatsApp
+                                </a>
+                                <a
+                                  href={`mailto:${b.emailRaw || b.email}?subject=Réservation%209G%20MÉDIA%20${b.reference}`}
+                                  className="btn btn-xs bg-slate-800 text-slate-300 hover:text-white border-none rounded-lg"
+                                  title="Envoyer un e-mail"
+                                >
+                                  ✉️
+                                </a>
+                                <button
+                                  onClick={() => handleDeleteBooking(b.reference)}
+                                  className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
+                                  title="Supprimer la réservation"
+                                >
+                                  🗑️
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
         {/* TAB: NO-CODE EDITOR (BEAUTIFUL 2-COLUMN SPLIT UX)                         */}
         {/* ========================================================================= */}
         {activeTab === 'editor' && (
@@ -952,14 +1409,22 @@ export function CmsDashboardPage() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('articles')}
+                  onClick={() => setActiveTab(youtubeUrl || rubric !== 'articles' ? 'emissions' : 'articles')}
                   className="text-xs text-slate-400 hover:text-white font-bold flex items-center gap-1"
                 >
                   ← Retour à la liste
                 </button>
                 <div className="h-4 w-px bg-slate-800" />
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>{editingId ? '✏️ Modifier l’Article' : '✨ Nouveau Sujet Rédactionnel'}</span>
+                  <span>
+                    {youtubeUrl || rubric !== 'articles'
+                      ? editingId
+                        ? '✏️ Modifier l’Émission'
+                        : '▶️ Nouvelle Émission Vidéo'
+                      : editingId
+                        ? '✏️ Modifier l’Article'
+                        : '✨ Nouvel Article Rédactionnel'}
+                  </span>
                   {editingId && <span className="text-[10px] font-mono text-teal">ID: {editingId}</span>}
                 </h2>
               </div>
@@ -967,7 +1432,7 @@ export function CmsDashboardPage() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('articles')}
+                  onClick={() => setActiveTab(youtubeUrl || rubric !== 'articles' ? 'emissions' : 'articles')}
                   className="btn btn-sm btn-ghost text-slate-400 hover:text-white"
                 >
                   Annuler

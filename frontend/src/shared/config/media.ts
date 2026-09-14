@@ -34,14 +34,60 @@ export const HERO_PHOTOS = {
   portrait: EDITORIAL_PHOTOS.portrait,
 } as const
 
-export const HERO_SLIDES = [
-  { src: EDITORIAL_PHOTOS.info, captionKey: 'hero.slides.info' },
-  { src: EDITORIAL_PHOTOS.culture, captionKey: 'hero.slides.culture' },
-  { src: EDITORIAL_PHOTOS.tourism, captionKey: 'hero.slides.tourism' },
-  { src: EDITORIAL_PHOTOS.river, captionKey: 'hero.slides.river' },
-  { src: EDITORIAL_PHOTOS.studio, captionKey: 'hero.slides.studio' },
-  { src: EDITORIAL_PHOTOS.youth, captionKey: 'hero.slides.youth' },
-] as const
+export interface HeroSlideItem {
+  src: string
+  title: string
+  subtitle: string
+  ctaText: string
+  ctaLink: string
+  captionKey: string
+}
+
+export const HERO_ROTATING_SLIDES: HeroSlideItem[] = [
+  {
+    src: '/hero/hero-1.jpg',
+    title: '🎤 “Bienvenue sur 9G MÉDIA — Le plus grand média en ligne.”',
+    subtitle: 'Kinshasa · Panafricain · Diaspora · Culture',
+    ctaText: 'REGARDER MAINTENANT !',
+    ctaLink: '/emissions',
+    captionKey: 'hero.slides.info',
+  },
+  {
+    src: '/hero/hero-2.jpeg',
+    title: '“Un nouveau souffle pour l’information, la culture et la voix du peuple congolais.”',
+    subtitle: 'Authenticité · Découverte · Vérité du terrain',
+    ctaText: 'DÉCOUVRIR LES ÉMISSIONS',
+    ctaLink: '/emissions',
+    captionKey: 'hero.slides.culture',
+  },
+  {
+    src: '/hero/hero-3.jpeg',
+    title: '“9G Média, c’est plus qu’un média !”',
+    subtitle: 'Plateau des Jeunes · Créateurs · Rumba & Événements',
+    ctaText: 'LIRE NOS ARTICLES',
+    ctaLink: '/articles',
+    captionKey: 'hero.slides.tourism',
+  },
+  {
+    src: '/hero/hero-4.jpeg',
+    title: '“Vous suivez 9G Média… Le plus grand média en ligne.”',
+    subtitle: 'L’Afrique en marche · Reportages exclusifs · Entrepreneuriat',
+    ctaText: 'VOIR LES DOCUMENTAIRES',
+    ctaLink: '/documentaire',
+    captionKey: 'hero.slides.river',
+  },
+  {
+    src: '/hero/hero-5.jpeg',
+    title: '“9G Média — Branché, rapide, connecté ! C’est ici que ça se passe.”',
+    subtitle: 'Kinshasa vibre avec vous · 24/7 sur le web',
+    ctaText: 'NOS SERVICES & RÉGIE',
+    ctaLink: '/services',
+    captionKey: 'hero.slides.studio',
+  },
+]
+
+export const HERO_SLIDES = HERO_ROTATING_SLIDES
+
 
 export function photoForTone(tone?: string): string {
   if (tone && tone in EDITORIAL_PHOTOS) {

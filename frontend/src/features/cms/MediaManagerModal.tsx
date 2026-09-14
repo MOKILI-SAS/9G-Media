@@ -282,6 +282,16 @@ export function MediaManagerModal({
     setSelectedCaption(item.caption || '')
   }
 
+  // Instant selection and close without second step
+  const handleInstantSelect = (item: MediaItem) => {
+    onSelect({
+      url: item.url,
+      title: item.title || 'Image 9G MÉDIA',
+      caption: item.caption,
+    })
+    onClose()
+  }
+
   const handleConfirmSelection = () => {
     if (!selectedUrl) return
     onSelect({
@@ -292,8 +302,8 @@ export function MediaManagerModal({
     onClose()
   }
 
-  // Handle local file selection and convert to high-res data URL
-  const handleFileUpload = (file: File) => {
+  // Handle local file selection and convert to high-res data URL, then optionally auto-select
+  const handleFileUpload = (file: File, autoSelect = false) => {
     if (!file.type.startsWith('image/')) {
       alert('Veuillez sélectionner un fichier image valide (JPEG, PNG, WEBP, SVG).')
       return
@@ -324,6 +334,17 @@ export function MediaManagerModal({
       setSelectedTitle(newItem.title)
       setSelectedCaption(newItem.caption || '')
       setIsUploading(false)
+
+      if (autoSelect) {
+        onSelect({
+          url: dataUrl,
+          title: newItem.title,
+          caption: newItem.caption,
+        })
+        onClose()
+        return
+      }
+
       setActiveTab('library')
       setSelectedCategory('uploads')
     }
@@ -433,6 +454,22 @@ export function MediaManagerModal({
             >
               <span>⬆️ Importer un Fichier</span>
             </button>
+
+            {/* Direct 1-Click Upload from Device */}
+            <label className="rounded-lg px-3 py-1.5 text-xs font-bold transition flex items-center gap-1.5 bg-teal/20 text-teal border border-teal/40 hover:bg-teal hover:text-ink cursor-pointer">
+              <span>⚡ Parcourir l'ordinateur</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    handleFileUpload(e.target.files[0], true)
+                  }
+                }}
+              />
+            </label>
+
             <button
               type="button"
               onClick={() => setActiveTab('url')}
@@ -515,10 +552,11 @@ export function MediaManagerModal({
                       <div
                         key={item.id}
                         onClick={() => handleSelectMedia(item)}
+                        onDoubleClick={() => handleInstantSelect(item)}
                         className={`group relative rounded-xl overflow-hidden border cursor-pointer transition flex flex-col bg-slate-950 ${
                           isSelected
                             ? 'border-teal ring-2 ring-teal shadow-lg shadow-teal/10 scale-[1.02]'
-                            : 'border-slate-800 hover:border-slate-600 hover:scale-[1.01]'
+                            : 'border-slate-800 hover:border-teal/60 hover:scale-[1.01]'
                         }`}
                       >
                         {/* Image aspect ratio container */}
@@ -529,6 +567,20 @@ export function MediaManagerModal({
                             className="h-full w-full object-cover transition group-hover:scale-105 duration-300"
                             loading="lazy"
                           />
+                          {/* Hover Overlay with 1-Click Select Button */}
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center p-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleInstantSelect(item)
+                              }}
+                              className="rounded-lg bg-teal text-ink px-3 py-1.5 text-xs font-black shadow-xl hover:bg-teal-light transition transform hover:scale-105"
+                            >
+                              ⚡ Choisir directement
+                            </button>
+                          </div>
+
                           {isSelected && (
                             <div className="absolute top-2 right-2 rounded-full bg-teal text-ink h-6 w-6 flex items-center justify-center font-bold text-xs shadow-md">
                               ✓

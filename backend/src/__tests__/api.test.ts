@@ -49,7 +49,7 @@ describe('API smoke', () => {
       .send({
         serviceSlug: 'couverture-evenements',
         fullName: 'Marie Nkosi',
-        email: 'marie.nkosi@example.com',
+        email: `marie.nkosi.${Date.now()}@example.com`,
         country: 'France',
         profile: 'diaspora',
         message: 'Nous voulons une couverture du prochain lancement à Kinshasa, formats courts inclus.',
