@@ -15,6 +15,7 @@ import {
   toggleArticleLike,
   getArticleComments,
   addArticleComment,
+  incrementArticleViews,
   type UserProfile,
   type CommentItem,
 } from '../shared/lib/community'
@@ -26,6 +27,8 @@ export function ArticleDetailPage() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [likes, setLikes] = useState({ count: 0, isLiked: false })
+  const [viewsCount, setViewsCount] = useState(0)
+  const [shareCopied, setShareCopied] = useState(false)
   const [comments, setComments] = useState<CommentItem[]>([])
   const [newCommentText, setNewCommentText] = useState('')
   const [commentSuccess, setCommentSuccess] = useState(false)
@@ -54,6 +57,8 @@ export function ArticleDetailPage() {
     if (!slug) return
     setLikes(getArticleLikes(slug))
     setComments(getArticleComments(slug))
+    const updatedViews = incrementArticleViews(slug)
+    setViewsCount(updatedViews)
   }, [slug])
 
   if (query.isLoading) return <Spinner label={t('common.loading')} />
@@ -72,10 +77,22 @@ export function ArticleDetailPage() {
   const shareUrl = typeof window !== 'undefined' ? window.location.href : n.slug
   const relatedArticles = (relatedQuery.data ?? []).filter((item) => item.slug !== n.slug).slice(0, 4)
 
+  // Compute realistic reading time in minutes (never empty)
+  const wordCount = ((n.body ?? '') + ' ' + (n.excerpt ?? '')).trim().split(/\s+/).filter(Boolean).length
+  const readTimeMinutes = Math.max(1, Math.ceil(wordCount / 180))
+
   function handleLike() {
     if (!slug) return
     const res = toggleArticleLike(slug)
     setLikes(res)
+  }
+
+  function handleCopyShare() {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(shareUrl)
+      setShareCopied(true)
+      setTimeout(() => setShareCopied(false), 3000)
+    }
   }
 
   function handlePostComment(e: React.FormEvent) {
@@ -117,8 +134,8 @@ export function ArticleDetailPage() {
   return (
     <>
       {/* Editorial Cover Header */}
-      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[20rem] text-white sm:min-h-[26rem]">
-        <Container className="flex min-h-[20rem] flex-col justify-end py-12 sm:min-h-[26rem] sm:py-16">
+      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[22rem] text-white sm:min-h-[28rem]">
+        <Container className="flex min-h-[22rem] flex-col justify-end py-12 sm:min-h-[28rem] sm:py-16">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-teal px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow-sm">
               {rubric ? t(rubric.navKey) : n.rubric}
@@ -138,28 +155,86 @@ export function ArticleDetailPage() {
           </h1>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-4">
-            <div className="flex items-center gap-3 text-sm text-white/90">
-              <span className="font-semibold text-white">{n.author}</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-white/90">
+              {/* Author */}
+              <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2 text-teal">
+                  <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>{n.author}</span>
+              </span>
+
               <span>·</span>
-              <span>{formatDate(n.publishedAt, i18n.language)}</span>
+
+              {/* Date */}
+              <span className="inline-flex items-center gap-1.5 text-white/80">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2 text-teal">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                <span>{formatDate(n.publishedAt, i18n.language)}</span>
+              </span>
+
+              <span>·</span>
+
+              {/* Reading Time */}
+              <span className="inline-flex items-center gap-1.5 text-white/80">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2 text-teal">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                <span>{readTimeMinutes} min de lecture</span>
+              </span>
+
+              <span>·</span>
+
+              {/* Views Counter */}
+              <span className="inline-flex items-center gap-1.5 text-white/80">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2 text-teal">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{viewsCount} vues</span>
+              </span>
             </div>
 
-            {/* Quick Header Like Button */}
-            <button
-              type="button"
-              onClick={handleLike}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition shadow-lg ${
-                likes.isLiked
-                  ? 'bg-red-500 text-white hover:bg-red-600'
-                  : 'bg-white/15 text-white hover:bg-white/25 backdrop-blur-md border border-white/20'
-              }`}
-            >
-              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-              </svg>
-              <span>{likes.isLiked ? 'Aimé' : 'J’aime'}</span>
-              <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-extrabold">{likes.count}</span>
-            </button>
+            {/* Quick Header Actions */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyShare}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25 backdrop-blur-md border border-white/20 transition"
+                title="Partager cet article"
+              >
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current stroke-2">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                <span>{shareCopied ? 'Lien copié !' : 'Partager'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLike}
+                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-lg ${
+                  likes.isLiked
+                    ? 'bg-red-500 text-white hover:bg-red-600'
+                    : 'bg-white/15 text-white hover:bg-white/25 backdrop-blur-md border border-white/20'
+                }`}
+              >
+                <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <span>{likes.isLiked ? 'Aimé' : 'J’aime'}</span>
+                <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[10px] font-extrabold">{likes.count}</span>
+              </button>
+            </div>
           </div>
         </Container>
       </CoverPanel>
@@ -184,6 +259,13 @@ export function ArticleDetailPage() {
             {!n.youtubeUrl && n.imageUrl ? (
               <div className="overflow-hidden rounded-2xl border border-base-300 shadow-sm">
                 <img src={n.imageUrl} alt={n.title} className="w-full max-h-[500px] object-cover" />
+              </div>
+            ) : null}
+
+            {/* Lead Chapeau Quote */}
+            {n.excerpt ? (
+              <div className="rounded-r-xl border-l-4 border-teal bg-teal/10 p-5 italic text-lg sm:text-xl font-medium leading-relaxed text-ink/90 shadow-sm">
+                {n.excerpt}
               </div>
             ) : null}
 

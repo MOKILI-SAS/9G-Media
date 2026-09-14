@@ -57,7 +57,7 @@ const EMISSIONS_LIST: EmissionShow[] = [
     path: '/plateau-des-jeunes',
     youtubeId: 'dQw4w9WgXcQ',
     badge: 'Jeunesse',
-    coverUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+    coverUrl: 'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&w=800&q=80',
   },
   {
     id: 'documentaire',

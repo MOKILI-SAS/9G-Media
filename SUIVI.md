@@ -11,4 +11,14 @@
   - `PLAN.md`
   - `SUIVI.md`
   - `MOKILI-PROJECT-SPEC.md`
-- **Statut :** Audit de cadrage complété et présenté à l'utilisateur.
+## 2026-09-14 — SESSION 2 : Conformité Visuelle Panafricaine, Correction Bugs & Isolation CMS
+- **Conformité Photos Panafricaines :** Retrait de 100% des photos non-africaines/caucasiennes à travers le site public, le CMS et les presets média (`media.ts`, `EmissionsPage.tsx`, `community.ts`, `MediaManagerModal.tsx`).
+- **Isolation du Back-office CMS :** Découplage strict du layout public (le header et footer de la landing page ne s'affichent plus dans `/cms` et `/admin`). Intégration d'un header et d'un footer Studio CMS dédiés avec badge de statut.
+- **Expérience de Lecture & Header Recherche :**
+  - Ajout d'une barre de recherche moderne et interactive dans le header (`Rechercher des vidéos, articles...`).
+  - Correction du bug du temps de lecture : calcul dynamique fiable (`X min de lecture`, jamais vide).
+  - Ajout du compteur de vues en temps réel (`👁️ X vues`), du bouton de partage direct (`🔗`) et de la citation chapeau mise en valeur avec bordure d'accent.
+- **Vérifications Framework MOKILI :**
+  - Build Frontend : Succès (`tsc --noEmit && vite build`, code 0).
+  - Tests Unitaires & Intégration : 4/4 Backend passés, 2/2 Frontend passés.
+- **Statut :** Conforme aux spécifications MOKILI et prêt pour déploiement.

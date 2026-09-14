@@ -40,11 +40,17 @@ export const router = createBrowserRouter([
       { path: 'contact', element: <ContactPage /> },
       { path: 'booking/confirmation/:reference', element: <BookingConfirmationPage /> },
       { path: 'studio/scan', element: <ScanPage /> },
-      { path: 'cms', element: <CmsDashboardPage /> },
-      { path: 'admin', element: <CmsDashboardPage /> },
       { path: 'mentions-legales', element: <LegalPage /> },
       { path: 'confidentialite', element: <PrivacyPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
+  },
+  {
+    path: '/cms',
+    element: <CmsDashboardPage />,
+  },
+  {
+    path: '/admin',
+    element: <CmsDashboardPage />,
   },
 ])

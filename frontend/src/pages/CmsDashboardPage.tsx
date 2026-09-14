@@ -1697,6 +1697,30 @@ export function CmsDashboardPage() {
         )}
 
       </main>
+
+      {/* DEDICATED STUDIO CMS FOOTER (No landing page footer) */}
+      <footer className="mt-auto border-t border-slate-900 bg-slate-950/90 px-6 py-4 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-bold text-white tracking-wide">9G MÉDIA Studio CMS</span>
+            <span className="text-slate-700">·</span>
+            <span className="text-slate-400">Édition Rédactionnelle & Gestion Multimédia</span>
+            <span className="text-slate-700">·</span>
+            <span className="text-slate-400">Kinshasa, RDC</span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5 text-teal">
+              <span className="h-2 w-2 rounded-full bg-teal animate-pulse" />
+              <span>Système Connecté & Sécurisé</span>
+            </span>
+            <span className="text-slate-700">·</span>
+            <Link to="/" className="text-slate-400 hover:text-teal font-medium transition">
+              ← Retour au site public
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

@@ -14,3 +14,9 @@ frontend/public/media/hero.mp4
 
 # Local Netlify folder
 .netlify
+._*
+**/.DS_Store
+**/._*
+9G LOGO/
+Nouveau dossier/
+*.psd

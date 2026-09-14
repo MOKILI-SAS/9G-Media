@@ -1,14 +1,14 @@
 export const EDITORIAL_PHOTOS = {
   // Information Panafricaine & Journalisme
   info: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1920&q=85', // Régie info & journalisme africain
-  camera: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1920&q=85', // Journaliste et reporter africain
+  camera: '/equipe/guylain-muanda.jpeg', // Opérateur de prise de vue 9G MÉDIA Kinshasa
   studio: 'https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?auto=format&fit=crop&w=1920&q=85', // Plateau d'enregistrement 9G MÉDIA
 
   // Culture & Arts Africains
   culture: 'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1920&q=85', // Fête culturelle et éclat traditionnel
   art: 'https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&w=1920&q=85', // Masque & sculpture d'art africain contemporain
   sand: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1920&q=85', // Textile et artisanat traditionnel
-  music: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1920&q=85', // Musique et rumba live
+  music: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1920&q=85', // Musique, concert et rumba live
 
   // Tourisme & Paysages Grandioses d'Afrique
   tourism: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=85', // Savane et trésors naturels africains
@@ -18,7 +18,7 @@ export const EDITORIAL_PHOTOS = {
   // Visages, Portraits & Relève
   youth: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=1920&q=85', // Jeune entrepreneur et créateur africain
   portrait: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1920&q=85', // Leader féminine et voix africaine
-  community: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1920&q=85', // Communauté et diaspora unie
+  community: 'https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=1920&q=85', // Jeunesse et communauté panafricaine unie
 
   // Legacy tone aliases
   teal: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1920&q=85',

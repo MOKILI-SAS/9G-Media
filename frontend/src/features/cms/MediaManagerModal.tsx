@@ -72,10 +72,10 @@ const DEFAULT_LIBRARY_ITEMS: MediaItem[] = [
   },
   {
     id: 'edit-camera',
-    title: 'Journaliste Reporter d’Images & Caméra',
+    title: 'Opérateur de Prise de Vue & Caméra Terrain',
     url: EDITORIAL_PHOTOS.camera,
     category: 'editorial',
-    caption: 'Couverture terrain et reportages d’investigation',
+    caption: 'Guylain Muanda, captation terrain et reportages 9G MÉDIA',
     source: 'library',
   },
   {

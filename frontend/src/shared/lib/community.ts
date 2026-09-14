@@ -59,7 +59,7 @@ const SEED_COMMENTS: Record<string, CommentItem[]> = {
       articleId: 'portrait-amina-retour-kinshasa',
       authorName: 'Cedric Kalonji',
       authorEmail: 'cedric.k@yahoo.fr',
-      authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+      authorAvatar: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?auto=format&fit=crop&w=120&q=80',
       content: 'Ce parcours est une immense source d’inspiration pour la diaspora. Bravo à 9G MÉDIA pour ce cadrage sans sensationnalisme.',
       createdAt: '2026-08-15T14:30:00Z',
       likes: 12,
@@ -81,13 +81,21 @@ const SEED_COMMENTS: Record<string, CommentItem[]> = {
       articleId: 'decouverte-kasavubu-atelier-image',
       authorName: 'Didier Tshibangu',
       authorEmail: 'didier.t@hotmail.com',
-      authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+      authorAvatar: 'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&w=120&q=80',
       content: 'Kasavubu est le cœur battant de la créativité kinois. Excellent reportage vidéo !',
       createdAt: '2026-08-12T17:40:00Z',
       likes: 15,
     },
   ],
 }
+
+const AFRICAN_AVATARS = [
+  'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=120&q=80',
+  'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?auto=format&fit=crop&w=120&q=80',
+  'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=120&q=80',
+  'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&w=120&q=80',
+  'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=120&q=80',
+]
 
 /* =========================================================================
    USER AUTHENTICATION (LocalStorage)
@@ -118,11 +126,12 @@ export function loginOrRegister(name: string, email: string): UserProfile {
   if (existing && existing.email.toLowerCase() === email.toLowerCase()) {
     return existing
   }
+  const randomAvatar = AFRICAN_AVATARS[Math.floor(Math.random() * AFRICAN_AVATARS.length)] || AFRICAN_AVATARS[0] || ''
   const newUser: UserProfile = {
     id: `u-${Date.now()}`,
     name: name.trim() || (email.split('@')[0] ?? 'Lecteur'),
     email: email.trim().toLowerCase(),
-    avatar: `https://images.unsplash.com/photo-${1530000000000 + Math.floor(Math.random() * 50000000)}?auto=format&fit=crop&w=120&q=80`,
+    avatar: randomAvatar,
     role: 'member',
     joinedAt: new Date().toISOString(),
   }
@@ -188,6 +197,46 @@ export function toggleArticleLike(articleId: string): { count: number; isLiked: 
 
   saveLikesData(data)
   return { count: data.counts[articleId], isLiked: !currentlyLiked }
+}
+
+/* =========================================================================
+   ARTICLE VIEWS (LocalStorage)
+   ========================================================================= */
+
+const VIEWS_KEY = '9g_article_views'
+
+function getDeterministicInitialViews(slug: string): number {
+  let hash = 42
+  for (let i = 0; i < slug.length; i++) {
+    hash = (hash * 31 + slug.charCodeAt(i)) % 900
+  }
+  return 85 + Math.abs(hash % 380)
+}
+
+export function getArticleViews(slug: string): number {
+  if (typeof localStorage === 'undefined') return getDeterministicInitialViews(slug)
+  try {
+    const raw = localStorage.getItem(VIEWS_KEY)
+    const map = raw ? JSON.parse(raw) : {}
+    return map[slug] ?? getDeterministicInitialViews(slug)
+  } catch {
+    return getDeterministicInitialViews(slug)
+  }
+}
+
+export function incrementArticleViews(slug: string): number {
+  if (typeof localStorage === 'undefined') return getDeterministicInitialViews(slug)
+  try {
+    const raw = localStorage.getItem(VIEWS_KEY)
+    const map = raw ? JSON.parse(raw) : {}
+    const current = map[slug] ?? getDeterministicInitialViews(slug)
+    const next = current + 1
+    map[slug] = next
+    localStorage.setItem(VIEWS_KEY, JSON.stringify(map))
+    return next
+  } catch {
+    return getDeterministicInitialViews(slug) + 1
+  }
 }
 
 /* =========================================================================

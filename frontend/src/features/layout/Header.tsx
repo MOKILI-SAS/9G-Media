@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { HEADER_NAV } from '../../shared/config/site'
 import { cn } from '../../shared/lib/cn'
@@ -16,11 +16,13 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Header() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const mobileOpen = useUiStore((s) => s.mobileOpen)
   const setMobileOpen = useUiStore((s) => s.setMobileOpen)
   const [user, setUser] = useState<UserProfile | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [headerSearch, setHeaderSearch] = useState('')
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr'
 
   useEffect(() => {
@@ -38,6 +40,14 @@ export function Header() {
     logout()
     setUser(null)
     setMenuOpen(false)
+  }
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (headerSearch.trim()) {
+      navigate(`/recherche?q=${encodeURIComponent(headerSearch.trim())}`)
+      setHeaderSearch('')
+    }
   }
 
   return (
@@ -63,11 +73,32 @@ export function Header() {
 
           {/* Actions: Search, User, Lang, Hamburger */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* Search Link */}
+            {/* Desktop / Tablet Search Input */}
+            <form onSubmit={handleSearchSubmit} className="relative hidden md:flex items-center">
+              <input
+                type="search"
+                value={headerSearch}
+                onChange={(e) => setHeaderSearch(e.target.value)}
+                placeholder="Rechercher des vidéos, articles..."
+                className="w-48 lg:w-60 xl:w-72 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 pl-8 text-xs text-white placeholder-white/50 focus:border-teal focus:bg-white/15 focus:outline-none transition-all"
+              />
+              <button
+                type="submit"
+                aria-label="Lancer la recherche"
+                className="absolute left-2.5 text-white/50 hover:text-white"
+              >
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current stroke-2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21l-4.35-4.35" />
+                </svg>
+              </button>
+            </form>
+
+            {/* Mobile Search Link */}
             <Link
               to="/recherche"
               aria-label="Recherche sur 9G MÉDIA"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white transition"
+              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white transition"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
                 <circle cx="11" cy="11" r="7" />

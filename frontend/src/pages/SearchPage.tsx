@@ -45,6 +45,39 @@ export function SearchPage() {
       <PageHero kicker={t('search.label')} title={q ? `${t('search.results')} “${q}”` : t('search.label')} lead={t('search.lead')} />
       <Section>
         <Container>
+          {/* Prominent Search Input Bar */}
+          <div className="mb-10 max-w-2xl mx-auto">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const form = e.currentTarget
+                const input = form.elements.namedItem('searchQuery') as HTMLInputElement
+                if (input && input.value.trim()) {
+                  window.location.href = `/recherche?q=${encodeURIComponent(input.value.trim())}`
+                }
+              }}
+              className="relative flex items-center"
+            >
+              <input
+                type="search"
+                name="searchQuery"
+                defaultValue={q}
+                placeholder="Rechercher des vidéos, articles, émissions, services..."
+                className="w-full rounded-2xl border border-base-300 bg-base-100 px-5 py-3.5 pl-12 pr-28 text-sm sm:text-base text-ink placeholder-neutral/50 shadow-sm focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+              />
+              <svg viewBox="0 0 24 24" className="absolute left-4 h-5 w-5 text-neutral/40 fill-none stroke-current stroke-2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+              <button
+                type="submit"
+                className="absolute right-2 rounded-xl bg-teal px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition"
+              >
+                Chercher
+              </button>
+            </form>
+          </div>
+
           {q.length < 2 ? <EmptyState title={t('search.min')} /> : null}
           {loading ? <Spinner label={t('common.loading')} /> : null}
           {empty ? <EmptyState title={t('search.empty')} action={<Link to="/articles" className="text-sm font-semibold text-teal-deep">{t('home.allNews')} →</Link>} /> : null}
