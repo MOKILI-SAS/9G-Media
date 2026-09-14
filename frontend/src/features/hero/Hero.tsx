@@ -2,11 +2,11 @@ import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { HERO_ROTATING_SLIDES, type HeroSlideItem } from '../../shared/config/media'
+import { HeroSearch } from './HeroSearch'
 
 export function Hero() {
   const reduce = useReducedMotion()
   const [slide, setSlide] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
 
   const slides: HeroSlideItem[] = HERO_ROTATING_SLIDES
 
@@ -18,20 +18,19 @@ export function Hero() {
     setSlide((curr) => (curr - 1 + slides.length) % slides.length)
   }, [slides.length])
 
+  // Continuous infinite looping without pausing
   useEffect(() => {
-    if (reduce || isPaused) return
-    const timer = window.setInterval(handleNext, 6000)
+    if (reduce) return
+    const timer = window.setInterval(handleNext, 4500)
     return () => window.clearInterval(timer)
-  }, [handleNext, reduce, isPaused])
+  }, [handleNext, reduce])
 
   const current = slides[slide] ?? slides[0]
   if (!current) return null
 
   return (
     <section
-      className="relative h-[82vh] min-h-[580px] max-h-[850px] w-full overflow-hidden bg-black text-white"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      className="relative min-h-[640px] h-[86vh] max-h-[920px] w-full overflow-hidden bg-black text-white"
       aria-label="À la une"
     >
       {/* Background Image Carousel with Zoom & Crossfade */}
@@ -117,7 +116,7 @@ export function Hero() {
             initial={reduce ? false : { opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.3 }}
-            className="mt-6"
+            className="mt-5"
           >
             <Link
               to={current.ctaLink}
@@ -127,8 +126,13 @@ export function Hero() {
             </Link>
           </motion.div>
 
+          {/* Search bar inside Hero (TRACE+ style) */}
+          <div className="w-full mt-4 max-w-xl">
+            <HeroSearch />
+          </div>
+
           {/* Carousel Dots Pagination */}
-          <div className="mt-6 flex items-center justify-center gap-2">
+          <div className="mt-5 flex items-center justify-center gap-2">
             {slides.map((item, idx) => (
               <button
                 key={item.src + idx}

@@ -80,7 +80,7 @@ function SearchResults({
   )
 }
 
-export function HeroSearch() {
+export function HeroSearch({ className = '' }: { className?: string }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const news = useQuery({ queryKey: ['news', i18n.language], queryFn: () => fetchNews() })
@@ -100,27 +100,33 @@ export function HeroSearch() {
       }}
     >
       {({ values, errors, touched }) => (
-        <Form className="relative mt-8 max-w-xl" role="search" autoComplete="off">
+        <Form className={`relative w-full max-w-xl mx-auto ${className}`} role="search" autoComplete="off">
           <label className="sr-only" htmlFor="hero-search">
             {t('search.label')}
           </label>
-          <div className="flex overflow-hidden rounded-full border border-white/25 bg-white/10 backdrop-blur">
+          <div className="flex items-center overflow-hidden rounded-full border border-white/20 bg-black/60 shadow-2xl backdrop-blur-md focus-within:border-[#f25c05] transition-all duration-300">
+            <span className="pl-4 pr-1 text-white/50 text-sm select-none" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+            </span>
             <Field
               id="hero-search"
               name="q"
               type="search"
-              placeholder={t('search.placeholder')}
-              className="h-12 min-w-0 flex-1 bg-transparent px-5 text-sm text-white placeholder:text-white/55 focus:outline-none"
+              placeholder="Rechercher un article, une émission, une vidéo..."
+              className="h-11 min-w-0 flex-1 bg-transparent px-3 text-xs sm:text-sm text-white placeholder:text-white/50 focus:outline-none"
               aria-controls="hero-search-results"
             />
             <button
               type="submit"
-              className="m-1 inline-flex h-10 shrink-0 items-center rounded-full bg-teal px-5 text-sm font-semibold text-ink hover:bg-teal/90"
+              className="m-1 inline-flex h-9 shrink-0 items-center rounded-full bg-[#f25c05] hover:bg-[#d94f02] px-4 sm:px-5 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-[#f25c05]/20 transition-all duration-200"
             >
-              {t('search.submit')}
+              Rechercher
             </button>
           </div>
-          {touched.q && errors.q ? <p className="mt-2 text-xs text-white/70">{errors.q}</p> : null}
+          {touched.q && errors.q ? <p className="mt-2 text-xs text-amber-300 text-center">{errors.q}</p> : null}
           <SearchResults
             q={values.q.trim()}
             news={news.data}

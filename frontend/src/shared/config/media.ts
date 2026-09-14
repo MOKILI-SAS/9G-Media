@@ -46,7 +46,7 @@ export interface HeroSlideItem {
 export const HERO_ROTATING_SLIDES: HeroSlideItem[] = [
   {
     src: '/hero/hero-1.jpg',
-    title: '🎤 “Bienvenue sur 9G MÉDIA — Le plus grand média en ligne.”',
+    title: '“Bienvenue sur 9G MÉDIA — Le plus grand média en ligne.”',
     subtitle: 'Kinshasa · Panafricain · Diaspora · Culture',
     ctaText: 'REGARDER MAINTENANT !',
     ctaLink: '/emissions',
