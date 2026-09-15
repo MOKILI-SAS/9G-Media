@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import crypto from 'node:crypto'
 import type { Env } from '../../infra/env.js'
 import { unauthorized } from '../../infra/errors.js'
 import type { DataStore } from '../../infra/storeTypes.js'
@@ -8,7 +9,18 @@ export function adminRouter(store: DataStore, env: Env): Router {
   const router = Router()
   router.use((req, _res, next) => {
     const key = req.header('x-admin-key')
-    if (!key || key !== env.ADMIN_API_KEY) {
+    if (!key) {
+      next(unauthorized())
+      return
+    }
+    try {
+      const valid = crypto.timingSafeEqual(Buffer.from(key), Buffer.from(env.ADMIN_API_KEY))
+      if (!valid) {
+        next(unauthorized())
+        return
+      }
+    } catch {
+      // Buffer length mismatch throws an error
       next(unauthorized())
       return
     }

@@ -7,17 +7,17 @@
 
 ---
 
-## LOT 1 — Sécurité & Stabilité de l'API (PROCHAIN LOT)
+## LOT 1 — Sécurité & Stabilité de l'API
 - **Objectif :** Renforcer la validation des clés d'administration, la protection CSRF/CORS, la limitation de débit (rate limiting) et la gestion d'erreurs sécurisée.
 - **Fichiers concernés :** `backend/src/infra/env.ts`, `backend/src/modules/admin/router.ts`, `backend/src/app.ts`
-- **Statut :** PLANIFIÉ
+- **Statut :** COMPLÉTÉ
 
 ---
 
 ## LOT 2 — Dashboard CMS & Analytique Éditoriale No-Code
 - **Objectif :** Créer une interface d'administration interactive (Dashboard CMS) accessible aux non-développeurs pour la gestion d'articles, le suivi des demandes de réservation, et la visualisation des statistiques/analytiques (nombre de clics par page et article).
 - **Fichiers concernés :** `frontend/src/pages/CmsDashboardPage.tsx`, `frontend/src/app/router.tsx`, `backend/src/modules/analytics/router.ts`
-- **Statut :** PLANIFIÉ
+- **Statut :** EN COURS / ACHEVÉ (UI + Local Storage)
 
 ---
 
