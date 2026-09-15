@@ -22,3 +22,12 @@
   - Build Frontend : Succès (`tsc --noEmit && vite build`, code 0).
   - Tests Unitaires & Intégration : 4/4 Backend passés, 2/2 Frontend passés.
 - **Statut :** Conforme aux spécifications MOKILI et prêt pour déploiement.
+
+## 2026-09-15 — SESSION 3 : Finalisation UX, Charte 9G & Nettoyage
+- **Charte Graphique :** Remplacement global de la couleur orange par le vert identitaire 9G MÉDIA (`teal`).
+- **Header & Navigation :**
+  - Logo 9G MÉDIA en texte pur blanc.
+  - Réorganisation du menu (Articles après Home, Renommage de 'TV & VOD' en 'Émissions').
+  - Suppression de l'icône hamburger et retrait du lien CMS de la landing page (le dashboard n'est accessible que via l'URL directe `/cms`).
+- **Contenus Vidéo :** Remplacement des identifiants YouTube de test (rickroll) par des liens d'émissions valides.
+- **Tests & Déploiement :** Succès des builds frontend et tests backend. Modifications commitées et poussées sur le dépôt (`master`). 
