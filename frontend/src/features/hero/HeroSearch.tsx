@@ -104,7 +104,7 @@ export function HeroSearch({ className = '' }: { className?: string }) {
           <label className="sr-only" htmlFor="hero-search">
             {t('search.label')}
           </label>
-          <div className="flex items-center overflow-hidden rounded-full border border-white/20 bg-black/60 shadow-2xl backdrop-blur-md focus-within:border-[#f25c05] transition-all duration-300">
+          <div className="flex items-center overflow-hidden rounded-full border border-white/20 bg-black/60 shadow-2xl backdrop-blur-md focus-within:border-teal transition-all duration-300">
             <span className="pl-4 pr-1 text-white/50 text-sm select-none" aria-hidden="true">
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
                 <circle cx="11" cy="11" r="7" />
@@ -121,7 +121,7 @@ export function HeroSearch({ className = '' }: { className?: string }) {
             />
             <button
               type="submit"
-              className="m-1 inline-flex h-9 shrink-0 items-center rounded-full bg-[#f25c05] hover:bg-[#d94f02] px-4 sm:px-5 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-[#f25c05]/20 transition-all duration-200"
+              className="m-1 inline-flex h-9 shrink-0 items-center rounded-full bg-teal hover:bg-teal-deep px-4 sm:px-5 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-teal/20 transition-all duration-200"
             >
               Rechercher
             </button>

@@ -61,7 +61,7 @@ export function Hero() {
         type="button"
         onClick={handlePrev}
         aria-label="Précédent"
-        className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/50 text-white/80 hover:bg-[#f25c05] hover:text-white border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-2xl"
+        className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/50 text-white/80 hover:bg-teal hover:text-ink border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-2xl"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2">
           <path d="M15 18l-6-6 6-6" />
@@ -73,7 +73,7 @@ export function Hero() {
         type="button"
         onClick={handleNext}
         aria-label="Suivant"
-        className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/50 text-white/80 hover:bg-[#f25c05] hover:text-white border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-2xl"
+        className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/50 text-white/80 hover:bg-teal hover:text-ink border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-2xl"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2">
           <path d="M9 18l6-6-6-6" />
@@ -111,7 +111,7 @@ export function Hero() {
             </motion.p>
           </AnimatePresence>
 
-          {/* Outlined Pill CTA Button (TRACE+ style) */}
+          {/* Outlined Pill CTA Button */}
           <motion.div
             initial={reduce ? false : { opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -120,7 +120,7 @@ export function Hero() {
           >
             <Link
               to={current.ctaLink}
-              className="inline-flex items-center justify-center rounded-full border-2 border-[#f25c05] bg-black/40 px-8 py-2.5 text-xs sm:text-sm font-black uppercase tracking-[0.22em] text-[#f25c05] hover:bg-[#f25c05] hover:text-white transition-all duration-300 shadow-2xl backdrop-blur-md hover:scale-105"
+              className="inline-flex items-center justify-center rounded-full border-2 border-teal bg-black/40 px-8 py-2.5 text-xs sm:text-sm font-black uppercase tracking-[0.22em] text-teal hover:bg-teal hover:text-ink transition-all duration-300 shadow-2xl backdrop-blur-md hover:scale-105"
             >
               {current.ctaText}
             </Link>
@@ -141,7 +141,7 @@ export function Hero() {
                 onClick={() => setSlide(idx)}
                 className={`transition-all duration-300 ${
                   idx === slide
-                    ? 'w-6 h-2 rounded-full bg-[#f25c05]'
+                    ? 'w-6 h-2 rounded-full bg-teal'
                     : 'w-2 h-2 rounded-full bg-white/40 hover:bg-white/80'
                 }`}
               />
