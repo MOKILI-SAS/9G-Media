@@ -18,5 +18,5 @@ export function conflict(message: string): HttpError {
 }
 
 export function unauthorized(): HttpError {
-  return new HttpError(401, 'UNAUTHORIZED', 'Accès non autorisé')
+  return new HttpError(401, 'UNAUTHORIZED', 'Accès non autoriséé')
 }

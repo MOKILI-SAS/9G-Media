@@ -1,4 +1,4 @@
-export type ProfileType =
+﻿export type ProfileType =
   | 'diaspora'
   | 'entreprise'
   | 'institution'
@@ -50,6 +50,10 @@ export interface NewsRecord {
   publishedAt: string | null
   createdAt: string
   updatedAt: string
+  youtubeUrl?: string | null
+  imageUrl?: string | null
+  views?: number
+  clicks?: number
 }
 
 export interface BookingRecord {
@@ -107,9 +111,14 @@ export interface DataStore {
   getActiveServiceBySlug(slug: string): Promise<ServiceRecord | null>
   listPublishedNews(filter?: NewsFilter): Promise<NewsRecord[]>
   getPublishedNewsBySlug(slug: string): Promise<NewsRecord | null>
+  createNews(input: Partial<NewsRecord>): Promise<NewsRecord>
+  updateNews(id: string, input: Partial<NewsRecord>): Promise<NewsRecord>
+  deleteNews(id: string): Promise<void>
+  incrementNewsViewsBySlug(slug: string): Promise<void>
   createBooking(input: CreateBookingInput): Promise<BookingRecord & { serviceTitleFr: string; serviceTitleEn: string }>
   getBookingByReference(reference: string): Promise<(BookingRecord & { serviceTitleFr: string; serviceTitleEn: string }) | null>
   listBookings(): Promise<(BookingRecord & { serviceTitleFr: string; serviceSlug: string })[]>
   subscribe(email: string, source: string): Promise<{ created: boolean }>
   createContact(input: { fullName: string; email: string; subject: string; message: string }): Promise<ContactRecord>
 }
+

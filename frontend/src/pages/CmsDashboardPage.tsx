@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { listNews, type CatalogNews } from '../shared/lib/staticCatalog'
+import { type CatalogNews } from '../shared/lib/staticCatalog'
+import { loginAdmin, adminCreateNews, adminUpdateNews, adminDeleteNews, fetchNews } from '../shared/lib/api'
 import { DEFAULT_TEAM, type TeamMember } from './EquipePage'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { MediaManagerModal } from '../features/cms/MediaManagerModal'
@@ -42,19 +43,15 @@ export function CmsDashboardPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState('')
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoginError('')
-    const cleanEmail = adminEmail.trim().toLowerCase()
-    const cleanPass = adminPassword.trim()
-    if (
-      (cleanEmail === 'admin@9gmedias.cd' || cleanEmail === 'direction@9gmedias.cd' || cleanEmail.includes('@')) &&
-      (cleanPass === 'Admin9G@2026!' || cleanPass === 'admin123' || cleanPass.length >= 6)
-    ) {
-      localStorage.setItem('9g_cms_auth', 'true')
+    try {
+      const token = await loginAdmin(adminEmail.trim().toLowerCase(), adminPassword.trim())
+      localStorage.setItem('9g_cms_auth', token)
       setIsAdminAuth(true)
       showToast('Bienvenue sur l’Espace Rédaction 9G MÉDIA.')
-    } else {
+    } catch {
       setLoginError('Identifiant ou mot de passe incorrect. Veuillez vérifier vos accès.')
     }
   }
@@ -181,8 +178,8 @@ export function CmsDashboardPage() {
     }
   }
 
-  const reloadArticles = () => {
-    const newsDtos = listNews('fr')
+  const reloadArticles = async () => {
+    const newsDtos = await fetchNews()
     const mapped: CatalogNews[] = newsDtos.map((n) => ({
       id: n.id,
       slug: n.slug,
@@ -340,25 +337,14 @@ export function CmsDashboardPage() {
     }
   }
 
-  const handleSaveArticle = (e: React.FormEvent) => {
+  const handleSaveArticle = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !body.trim()) {
       showToast('Le titre et le contenu sont requis.')
       return
     }
-
-    const customKey = '9g_custom_articles'
-    let stored: CatalogNews[] = []
-    try {
-      const raw = localStorage.getItem(customKey)
-      if (raw) stored = JSON.parse(raw)
-    } catch {
-      stored = []
-    }
-
-    const newArticle: CatalogNews = {
-      id: editingId || `art-${Date.now()}`,
-      slug: slug || `article-${Date.now()}`,
+    const payload = {
+      slug: slug || undefined,
       rubric,
       type: 'story',
       format: 'article',
@@ -373,37 +359,34 @@ export function CmsDashboardPage() {
       coverTone,
       isFeatured: false,
       isPublished,
-      publishedAt: new Date().toISOString().slice(0, 10),
+      publishedAt: isPublished ? new Date().toISOString() : null,
       youtubeUrl: youtubeUrl.trim() || undefined,
       imageUrl: imageUrl.trim() || undefined,
     }
-
-    if (editingId) {
-      stored = stored.map((a) => (a.id === editingId ? newArticle : a))
-    } else {
-      stored.unshift(newArticle)
+    try {
+      if (editingId) {
+        await adminUpdateNews(editingId, payload)
+      } else {
+        await adminCreateNews(payload)
+      }
+      reloadArticles()
+      const isVideoRubric = ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(rubric) || !!youtubeUrl.trim()
+      showToast(editingId ? (isVideoRubric ? '✓ Émission mise à jour !' : '✓ Article mis à jour !') : (isVideoRubric ? '✓ Nouvelle émission publiée !' : '✓ Nouvel article publiée !'))
+      setActiveTab(isVideoRubric ? 'emissions' : 'articles')
+    } catch (err) {
+      showToast('Erreur lors de la sauvegarde')
     }
-
-    localStorage.setItem(customKey, JSON.stringify(stored))
-    reloadArticles()
-    const isVideoRubric = ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(rubric) || !!youtubeUrl.trim()
-    showToast(editingId ? (isVideoRubric ? '✓ Émission mise à jour !' : '✓ Article mis à jour !') : (isVideoRubric ? '✓ Nouvelle émission publiée !' : '✓ Nouvel article publié !'))
-    setActiveTab(isVideoRubric ? 'emissions' : 'articles')
   }
 
-  const handleDeleteArticle = (id: string) => {
+  const handleDeleteArticle = async (id: string) => {
     if (!window.confirm('Voulez-vous supprimer définitivement cet article ?')) return
-    const customKey = '9g_custom_articles'
     try {
-      const raw = localStorage.getItem(customKey)
-      if (raw) {
-        let stored: CatalogNews[] = JSON.parse(raw)
-        stored = stored.filter((a) => a.id !== id)
-        localStorage.setItem(customKey, JSON.stringify(stored))
-      }
-    } catch {}
-    reloadArticles()
-    showToast('Article supprimé.')
+      await adminDeleteNews(id)
+      reloadArticles()
+      showToast('Article supprimé.')
+    } catch {
+      showToast('Erreur lors de la suppression')
+    }
   }
 
   // TEAM MANAGEMENT HANDLERS

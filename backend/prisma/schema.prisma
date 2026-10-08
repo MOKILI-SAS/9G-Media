@@ -47,6 +47,10 @@ model News {
   isFeatured  Boolean   @default(false)
   isPublished Boolean   @default(false)
   publishedAt DateTime?
+  youtubeUrl  String?   @db.VarChar(255)
+  imageUrl    String?   @db.VarChar(255)
+  views       Int       @default(0)
+  clicks      Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -114,3 +118,4 @@ model ContactMessage {
   message   String   @db.Text
   createdAt DateTime @default(now())
 }
+

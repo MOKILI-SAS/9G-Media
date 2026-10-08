@@ -1,4 +1,4 @@
-import cors from 'cors'
+﻿import cors from 'cors'
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 import helmet from 'helmet'
@@ -22,7 +22,7 @@ function limiter(max: number) {
     max,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { code: 'RATE_LIMIT', message: 'Trop de tentatives. Réessayez dans quelques minutes.' },
+    message: { code: 'RATE_LIMIT', message: 'Trop de tentatives. RÃ©essayez dans quelques minutes.' },
   })
 }
 
@@ -34,7 +34,7 @@ export function createApp(store: DataStore, mailer: Mailer, env: Env) {
     cors({
       origin: env.FRONTEND_ORIGIN,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Accept-Language', 'x-admin-key'],
+      allowedHeaders: ['Content-Type', 'Accept-Language', 'x-admin-key', 'Authorization'],
     }),
   )
   app.use(express.json({ limit: '32kb' }))
@@ -56,7 +56,7 @@ export function createApp(store: DataStore, mailer: Mailer, env: Env) {
     if (err instanceof ZodError) {
       res.status(400).json({
         code: 'VALIDATION_ERROR',
-        message: 'Veuillez vérifier les champs du formulaire.',
+        message: 'Veuillez vÃ©rifier les champs du formulaire.',
         details: err.flatten(),
       })
       return
@@ -66,8 +66,9 @@ export function createApp(store: DataStore, mailer: Mailer, env: Env) {
       return
     }
     console.error(err)
-    res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Une erreur est survenue. Merci de réessayer.' })
+    res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Une erreur est survenue. Merci de rÃ©essayer.' })
   })
 
   return app
 }
+

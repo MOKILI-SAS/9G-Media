@@ -1,4 +1,4 @@
-import { z } from 'zod'
+﻿import { z } from 'zod'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -7,6 +7,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().optional(),
   FRONTEND_ORIGIN: z.string().url().default('http://localhost:5173'),
   ADMIN_API_KEY: z.string().min(8),
+  JWT_SECRET: z.string().min(16).default('change-me-jwt-secret-very-long'),
   CONTACT_INBOX: z.string().email().default('contact@9gmedias.cd'),
 })
 
@@ -24,3 +25,4 @@ export function loadEnv(): Env {
   }
   return env
 }
+

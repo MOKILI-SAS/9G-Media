@@ -1,4 +1,4 @@
-import { Router } from 'express'
+﻿import { Router } from 'express'
 import type { DataStore } from '../../infra/storeTypes.js'
 import { notFound } from '../../infra/errors.js'
 import { resolveLang } from '../../lib/lang.js'
@@ -30,5 +30,16 @@ export function newsRouter(store: DataStore): Router {
     }
   })
 
+    router.post('/:slug/view', async (req, res, next) => {
+    try {
+      const slug = req.params['slug'] ?? ''
+      await store.incrementNewsViewsBySlug(slug)
+      res.status(204).end()
+    } catch (err) {
+      next(err) // might be notFound if it doesn't exist
+    }
+  })
+
   return router
 }
+

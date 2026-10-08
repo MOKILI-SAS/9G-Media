@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+﻿import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { conflict, notFound } from './errors.js'
@@ -108,6 +108,65 @@ export class JsonStore implements DataStore {
     return this.runtime.news.find((n) => n.slug === slug && n.isPublished) ?? null
   }
 
+  async createNews(input: Partial<NewsRecord>): Promise<NewsRecord> {
+    const news: NewsRecord = {
+      id: input.id || newId(),
+      slug: input.slug || "article-" + Date.now(),
+      rubric: input.rubric || 'articles',
+      type: input.type || 'story',
+      format: input.format || 'article',
+      titleFr: input.titleFr || '',
+      titleEn: input.titleEn || input.titleFr || '',
+      excerptFr: input.excerptFr || '',
+      excerptEn: input.excerptEn || input.excerptFr || '',
+      bodyFr: input.bodyFr || '',
+      bodyEn: input.bodyEn || input.bodyFr || '',
+      authorFr: input.authorFr || 'Rédaction',
+      authorEn: input.authorEn || input.authorFr || 'Rédaction',
+      coverTone: input.coverTone || 'teal',
+      isFeatured: input.isFeatured ?? false,
+      isPublished: input.isPublished ?? false,
+      publishedAt: input.publishedAt || (input.isPublished ? nowIso() : null),
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      youtubeUrl: input.youtubeUrl || null,
+      imageUrl: input.imageUrl || null,
+      views: 0,
+      clicks: 0
+    }
+    this.runtime.news.unshift(news)
+    this.persist()
+    return news
+  }
+
+    async updateNews(id: string, input: Partial<NewsRecord>): Promise<NewsRecord> {
+    const idx = this.runtime.news.findIndex(n => n.id === id)
+    if (idx === -1) throw notFound('Article introuvable')
+    const current = this.runtime.news[idx] as NewsRecord
+    const updated = { ...current, ...input, id: current.id, slug: input.slug || current.slug, rubric: input.rubric || current.rubric, type: input.type || current.type, format: input.format || current.format, titleFr: input.titleFr || current.titleFr, titleEn: input.titleEn || current.titleEn, excerptFr: input.excerptFr || current.excerptFr, excerptEn: input.excerptEn || current.excerptEn, bodyFr: input.bodyFr || current.bodyFr, bodyEn: input.bodyEn || current.bodyEn, authorFr: input.authorFr || current.authorFr, authorEn: input.authorEn || current.authorEn, coverTone: input.coverTone || current.coverTone, isFeatured: input.isFeatured ?? current.isFeatured, isPublished: input.isPublished ?? current.isPublished, publishedAt: input.publishedAt !== undefined ? input.publishedAt : current.publishedAt, createdAt: current.createdAt, updatedAt: nowIso(), youtubeUrl: input.youtubeUrl !== undefined ? input.youtubeUrl : current.youtubeUrl, imageUrl: input.imageUrl !== undefined ? input.imageUrl : current.imageUrl, views: current.views || 0, clicks: current.clicks || 0 }
+    this.runtime.news[idx] = updated
+    this.persist()
+    return updated
+  }
+
+  async deleteNews(id: string): Promise<void> {
+    const idx = this.runtime.news.findIndex(n => n.id === id)
+    if (idx === -1) throw notFound('Article introuvable')
+    this.runtime.news.splice(idx, 1)
+    this.persist()
+  }
+
+    async incrementNewsViewsBySlug(slug: string): Promise<void> {
+    const idx = this.runtime.news.findIndex(n => n.slug === slug)
+    if (idx !== -1) {
+      const current = this.runtime.news[idx] as NewsRecord
+      current.views = (current.views || 0) + 1
+      this.runtime.news[idx] = current
+      this.persist()
+    }
+  }
+
+
   async createBooking(input: CreateBookingInput) {
     const service = await this.getActiveServiceBySlug(input.serviceSlug)
     if (!service) throw notFound('Service introuvable ou inactif')
@@ -118,7 +177,7 @@ export class JsonStore implements DataStore {
       (b) => b.email === email && b.serviceId === service.id && Date.parse(b.createdAt) > dayAgo,
     )
     if (duplicate) {
-      throw conflict('Une demande pour ce service a déjà été envoyée avec cet e-mail au cours des dernières 24 heures.')
+      throw conflict('Une demande pour ce service a dÃ©jÃ  Ã©tÃ© envoyÃ©e avec cet e-mail au cours des derniÃ¨res 24 heures.')
     }
 
     const booking: BookingRecord = {
@@ -203,3 +262,7 @@ export class JsonStore implements DataStore {
     return row
   }
 }
+
+
+
+

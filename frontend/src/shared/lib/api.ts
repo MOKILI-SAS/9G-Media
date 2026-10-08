@@ -1,4 +1,4 @@
-import axios, { isAxiosError } from 'axios'
+﻿import axios, { isAxiosError } from 'axios'
 import type { BookingCreated, BookingPublic, NewsDto, ServiceDto } from '../types/api'
 import { getNews, getService, listNews, listServices } from './staticCatalog'
 
@@ -208,3 +208,48 @@ export async function sendContact(payload: Record<string, unknown>): Promise<voi
   }
   await api.post('/contact', payload)
 }
+
+
+// --- ADMIN & CMS API ---
+
+export function setAuthToken(token: string) {
+  if (token) {
+    api.defaults.headers.common['Authorization'] = "Bearer ${token}"
+  } else {
+    delete api.defaults.headers.common['Authorization']
+  }
+}
+
+export async function loginAdmin(email: string, password: string): Promise<string> {
+  const { data } = await api.post('/admin/login', { email, password })
+  const token = data.data.token
+  setAuthToken(token)
+  return token
+}
+
+export async function adminCreateNews(payload: any): Promise<any> {
+  if (useStaticApi) return payload // mock fallback if static
+  const { data } = await api.post('/admin/news', payload)
+  return data.data
+}
+
+export async function adminUpdateNews(id: string, payload: any): Promise<any> {
+  if (useStaticApi) return payload
+  const { data } = await api.put(`/admin/news/${id}`, payload)
+  return data.data
+}
+
+export async function adminDeleteNews(id: string): Promise<void> {
+  if (useStaticApi) return
+  await api.delete(`/admin/news/${id}`)
+}
+
+export async function incrementViews(slug: string): Promise<void> {
+  if (useStaticApi) return
+  try {
+    await api.post(`/news/${slug}/view`)
+  } catch {
+    // silently fail
+  }
+}
+

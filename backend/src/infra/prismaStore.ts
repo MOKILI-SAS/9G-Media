@@ -1,28 +1,9 @@
 import { PrismaClient } from '@prisma/client'
 import { conflict, notFound } from './errors.js'
 import { makeBookingReference } from '../lib/ids.js'
-import type { CreateBookingInput, DataStore, NewsFilter } from './storeTypes.js'
+import type { CreateBookingInput, DataStore, NewsFilter, NewsRecord } from './storeTypes.js'
 
-function mapService(s: {
-  id: string
-  slug: string
-  category: string
-  titleFr: string
-  titleEn: string
-  summaryFr: string
-  summaryEn: string
-  descriptionFr: string
-  descriptionEn: string
-  audienceFr: string
-  audienceEn: string
-  outcomesFr: string
-  outcomesEn: string
-  isActive: boolean
-  ctaLabelFr: string
-  ctaLabelEn: string
-  createdAt: Date
-  updatedAt: Date
-}) {
+function mapService(s: any) {
   return {
     ...s,
     createdAt: s.createdAt.toISOString(),
@@ -30,27 +11,7 @@ function mapService(s: {
   }
 }
 
-function mapNews(n: {
-  id: string
-  slug: string
-  rubric: string
-  type: 'story' | 'breaking'
-  format: string
-  titleFr: string
-  titleEn: string
-  excerptFr: string
-  excerptEn: string
-  bodyFr: string
-  bodyEn: string
-  authorFr: string
-  authorEn: string
-  coverTone: string
-  isFeatured: boolean
-  isPublished: boolean
-  publishedAt: Date | null
-  createdAt: Date
-  updatedAt: Date
-}) {
+function mapNews(n: any) {
   return {
     ...n,
     publishedAt: n.publishedAt?.toISOString() ?? null,
@@ -94,7 +55,59 @@ export class PrismaStore implements DataStore {
 
   async getPublishedNewsBySlug(slug: string) {
     const n = await this.prisma.news.findFirst({ where: { slug, isPublished: true } })
-    return n ? mapNews(n) : null
+    return n ? mapNews(n as any) : null
+  }
+
+  async createNews(input: Partial<NewsRecord>): Promise<NewsRecord> {
+    const row = await this.prisma.news.create({
+      data: {
+        slug: input.slug || "article-" + Date.now(),
+        rubric: input.rubric || 'articles',
+        type: input.type || 'story',
+        format: input.format || 'article',
+        titleFr: input.titleFr || '',
+        titleEn: input.titleEn || input.titleFr || '',
+        excerptFr: input.excerptFr || '',
+        excerptEn: input.excerptEn || input.excerptFr || '',
+        bodyFr: input.bodyFr || '',
+        bodyEn: input.bodyEn || input.bodyFr || '',
+        authorFr: input.authorFr || 'Rédaction',
+        authorEn: input.authorEn || input.authorFr || 'Rédaction',
+        coverTone: input.coverTone || 'teal',
+        isFeatured: input.isFeatured ?? false,
+        isPublished: input.isPublished ?? false,
+        publishedAt: input.publishedAt || (input.isPublished ? new Date() : null),
+        youtubeUrl: input.youtubeUrl || null,
+        imageUrl: input.imageUrl || null,
+        views: 0,
+        clicks: 0
+      }
+    })
+    return mapNews(row as any)
+  }
+
+  async updateNews(id: string, input: Partial<NewsRecord>): Promise<NewsRecord> {
+    const data: any = { ...input }
+    delete data.id
+    delete data.createdAt
+    delete data.updatedAt
+    if (data.publishedAt) data.publishedAt = new Date(data.publishedAt)
+    const row = await this.prisma.news.update({
+      where: { id },
+      data
+    })
+    return mapNews(row as any)
+  }
+
+  async deleteNews(id: string): Promise<void> {
+    await this.prisma.news.delete({ where: { id } })
+  }
+
+  async incrementNewsViewsBySlug(slug: string): Promise<void> {
+    await this.prisma.news.update({
+      where: { slug },
+      data: { views: { increment: 1 } }
+    })
   }
 
   async createBooking(input: CreateBookingInput) {
