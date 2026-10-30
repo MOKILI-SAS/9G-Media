@@ -28,10 +28,10 @@
 
 ---
 
-## LOT 4 — Standardisation VPS MOKILI V2 (H03 Deployment Ready)
-- **Objectif :** Preparer la configuration Docker Compose, Netlify et environnement VPS MOKILI H03.
-- **Fichiers concernes :** `docker-compose.yml`, `netlify.toml`, `backend/.env.example`
-- **Statut :** COMPLETE / EN COURS D'EXPLOITATION
+## LOT 4 — Standardisation VPS MOKILI V2 (H03 Hostinger Deployment Ready)
+- **Objectif :** Preparer la configuration unifiee sur VPS Hostinger (Nginx reverse-proxy servant le frontend SPA buildé et routant l'API vers Node.js Express, Systemd/PM2, MySQL 8).
+- **Fichiers concernes :** `deploy/nginx-hostinger.conf`, `deploy/nineg-api.service`, `docker-compose.yml`, `backend/.env.example`
+- **Statut :** PRET POUR DEPLOIEMENT HOSTINGER
 
 ---
 

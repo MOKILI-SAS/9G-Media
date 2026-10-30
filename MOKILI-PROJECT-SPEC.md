@@ -11,7 +11,7 @@
 ## 2. CLASSIFICATION MOKILI
 - **Profil MOKILI :** Media (Primary) + Vitrine + Web App (Secondary)
 - **Niveau d'Architecture :** Niveau C (Frontend React + Backend API Node/Express)
-- **Hébergement :** H01 (Netlify pour Frontend Statique/SPA) + H03 (VPS MOKILI pour API Node.js & Persistence)
+- **Hébergement :** H03 (VPS Hostinger unifié : Nginx pour Frontend SPA + API Node.js & Persistance MySQL)
 
 ---
 

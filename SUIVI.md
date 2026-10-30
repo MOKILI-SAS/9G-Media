@@ -60,3 +60,15 @@
   - Build Frontend (`tsc --noEmit && vite build`) : Succes (code 0).
   - Build Backend (`tsc -p tsconfig.json`) : Succes (code 0).
   - Tests Unitaires & Integration (`vitest`) : 4/4 Backend passes, 2/2 Frontend passes.
+
+## 2026-10-31 — SESSION 6 : Unification de l'Hébergement sur VPS Hostinger (H03)
+- **Décision Client Validée :** Hébergement unifié de 100% du projet (Frontend SPA + Backend API + MySQL) sur le VPS Hostinger.
+- **Mise à jour Gouvernance :**
+  - Actualisation de `CLAUDE.md`, `MOKILI-PROJECT-SPEC.md` et `PLAN.md` (Profil H03 VPS unifié).
+- **Préparation des Fichiers Déploiement VPS :**
+  - `deploy/nginx-hostinger.conf` : Configuration reverse-proxy Nginx avec sécurité, compression Gzip, cache et routage SPA.
+  - `deploy/nineg-api.service` : Configuration Systemd pour le redémarrage et la résilience de l'API Node.js.
+  - `deploy/deploy-hostinger.sh` : Script automatisé d'installation, migration et recompilation en production.
+- **Serveurs de Développement & Liens :**
+  - Démarrage concurrent de l'environnement de développement (`npm run dev`).
+  - Validation du fonctionnement du Frontend (port 5173) et de l'API (port 4000).
