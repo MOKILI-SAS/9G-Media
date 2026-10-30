@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
 import { useTranslation } from 'react-i18next'
@@ -134,8 +134,8 @@ export function ArticleDetailPage() {
   return (
     <>
       {/* Editorial Cover Header */}
-      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[22rem] text-white sm:min-h-[28rem]">
-        <Container className="flex min-h-[22rem] flex-col justify-end py-12 sm:min-h-[28rem] sm:py-16">
+      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[24rem] text-white sm:min-h-[30rem] pt-20 sm:pt-24">
+        <Container className="flex min-h-[20rem] flex-col justify-end pb-8 sm:pb-12 sm:min-h-[24rem]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-teal px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow-sm">
               {rubric ? t(rubric.navKey) : n.rubric}
@@ -145,7 +145,7 @@ export function ArticleDetailPage() {
                 <svg viewBox="0 0 24 24" className="h-3 w-3 fill-current">
                   <path d="M8 5v14l11-7z" />
                 </svg>
-                <span>VidÃ©o YouTube</span>
+                <span>Vidéo YouTube</span>
               </span>
             )}
           </div>
@@ -165,7 +165,7 @@ export function ArticleDetailPage() {
                 <span>{n.author}</span>
               </span>
 
-              <span>Â·</span>
+              <span>·</span>
 
               {/* Date */}
               <span className="inline-flex items-center gap-1.5 text-white/80">
@@ -178,7 +178,7 @@ export function ArticleDetailPage() {
                 <span>{formatDate(n.publishedAt, i18n.language)}</span>
               </span>
 
-              <span>Â·</span>
+              <span>·</span>
 
               {/* Reading Time */}
               <span className="inline-flex items-center gap-1.5 text-white/80">
@@ -189,7 +189,7 @@ export function ArticleDetailPage() {
                 <span>{readTimeMinutes} min de lecture</span>
               </span>
 
-              <span>Â·</span>
+              <span>·</span>
 
               {/* Views Counter */}
               <span className="inline-flex items-center gap-1.5 text-white/80">
@@ -216,7 +216,7 @@ export function ArticleDetailPage() {
                   <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
                   <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
                 </svg>
-                <span>{shareCopied ? 'Lien copiÃ© !' : 'Partager'}</span>
+                <span>{shareCopied ? 'Lien copié !' : 'Partager'}</span>
               </button>
 
               <button
@@ -231,7 +231,7 @@ export function ArticleDetailPage() {
                 <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                 </svg>
-                <span>{likes.isLiked ? 'AimÃ©' : 'Jâ€™aime'}</span>
+                <span>{likes.isLiked ? 'Aimé' : "J'aime"}</span>
                 <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[10px] font-extrabold">{likes.count}</span>
               </button>
             </div>
@@ -249,7 +249,7 @@ export function ArticleDetailPage() {
               <div className="space-y-3">
                 <YouTubePlayer url={n.youtubeUrl} title={n.title} />
                 <div className="flex items-center justify-between text-xs text-neutral/60">
-                  <span className="italic">Lecteur VidÃ©o Officiel 9G MÃ‰DIA â€” Kinshasa</span>
+                  <span className="italic">Lecteur Vidéo Officiel 9G MÉDIA —” Kinshasa</span>
                   <span className="font-semibold text-red-600">HD 1080p</span>
                 </div>
               </div>
@@ -279,7 +279,7 @@ export function ArticleDetailPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-neutral/70 mb-3">
-                    Partager sur vos rÃ©seaux :
+                    Partager sur vos réseaux :
                   </h4>
                   <SocialShareButtons title={n.title} url={shareUrl} />
                 </div>
@@ -297,7 +297,7 @@ export function ArticleDetailPage() {
                     <svg viewBox="0 0 24 24" className={`h-4 w-4 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
                       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                     </svg>
-                    <span>{likes.isLiked ? 'Article aimÃ©' : 'Jâ€™aime'}</span>
+                    <span>{likes.isLiked ? 'Article aimé' : "J'aime"}</span>
                     <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs font-extrabold">{likes.count}</span>
                   </button>
                 </div>
@@ -310,10 +310,10 @@ export function ArticleDetailPage() {
                 <h3 className="font-display text-2xl font-bold text-ink sm:text-3xl">
                   Commentaires & Analyses ({comments.length})
                 </h3>
-                <span className="text-xs font-bold uppercase tracking-wider text-teal-deep">Espace DÃ©bat</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-deep">Espace Débat</span>
               </div>
               <p className="text-xs text-neutral/60 mb-6">
-                Ã‰changez avec la rÃ©daction et les lecteurs de 9G MÃ‰DIA en Afrique et dans la diaspora.
+                Échangez avec la rédaction et les lecteurs de 9G MÉDIA en Afrique et dans la diaspora.
               </p>
 
               {/* Seamless Comment Input Form (Always Open to Everyone) */}
@@ -328,18 +328,18 @@ export function ArticleDetailPage() {
                           className="h-7 w-7 rounded-full object-cover border border-teal"
                         />
                         <span>
-                          ConnectÃ© en tant que <strong className="text-ink">{currentUser.name}</strong>
+                          Connecté en tant que <strong className="text-ink">{currentUser.name}</strong>
                         </span>
                       </div>
                       <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-teal-deep">
-                        Membre vÃ©rifiÃ©
+                        Membre vérifié
                       </span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 pb-2 text-xs text-neutral/70">
                       <span className="flex h-2 w-2 rounded-full bg-teal animate-pulse" />
-                      <span className="font-semibold text-ink">Laisser un commentaire ou rÃ©agir</span>
-                      <span className="text-neutral/45 text-[11px]">â€” RÃ©digez librement, votre compte se valide Ã  l'envoi</span>
+                      <span className="font-semibold text-ink">Laisser un commentaire ou réagir</span>
+                      <span className="text-neutral/45 text-[11px]">— Rédigez librement, votre compte se valide à l'envoi</span>
                     </div>
                   )}
 
@@ -351,7 +351,7 @@ export function ArticleDetailPage() {
                         setNewCommentText(e.target.value)
                         setCommentError(null)
                       }}
-                      placeholder="Partagez votre point de vue, une information complÃ©mentaire ou votre analyse..."
+                      placeholder="Partagez votre point de vue, une information complémentaire ou votre analyse..."
                       className="w-full rounded-xl border border-base-300 bg-base-50 p-4 text-sm text-ink placeholder-neutral/40 focus:border-teal focus:bg-white focus:outline-none transition leading-relaxed"
                     />
                   </div>
@@ -365,14 +365,14 @@ export function ArticleDetailPage() {
 
                   {commentSuccess && (
                     <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800 flex items-center gap-2">
-                      <span className="text-base">âœ“</span>
-                      <span>Votre commentaire a Ã©tÃ© publiÃ© avec succÃ¨s sur l'article !</span>
+                      <span className="text-base font-bold text-emerald-600">✓</span>
+                      <span>Votre commentaire a été publié avec succès sur l'article !</span>
                     </div>
                   )}
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                     <span className="text-[11px] text-neutral/50">
-                      ModÃ©ration Ã©ditoriale active Â· Respect des rÃ¨gles de la communautÃ©
+                      Modération éditoriale active · Respect des règles de la communauté
                     </span>
                     <button
                       type="submit"
@@ -392,7 +392,7 @@ export function ArticleDetailPage() {
                 {comments.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-base-300 py-10 text-center">
                     <p className="text-sm font-medium text-neutral/60">Aucun commentaire pour l'instant.</p>
-                    <p className="text-xs text-neutral/40 mt-1">Soyez le premier Ã  partager votre analyse sur ce sujet !</p>
+                    <p className="text-xs text-neutral/40 mt-1">Soyez le premier à partager votre analyse sur ce sujet !</p>
                   </div>
                 ) : (
                   comments.map((c) => (
@@ -439,10 +439,10 @@ export function ArticleDetailPage() {
             {/* Quick Share Card with QR Code */}
             <div className="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm">
               <h3 className="font-bold text-xs uppercase tracking-wider text-ink mb-1">
-                ðŸ“± Partage Mobile & QR Code
+                Partage Mobile & QR Code
               </h3>
               <p className="text-xs text-neutral/60 mb-4">
-                Scannez pour lire instantanÃ©ment cet article sur votre smartphone.
+                Scannez pour lire instantanément cet article sur votre smartphone.
               </p>
               <div className="flex justify-center p-4 bg-white rounded-xl border border-base-200">
                 <QRCodeSVG value={shareUrl} size={150} level="M" />
@@ -453,7 +453,7 @@ export function ArticleDetailPage() {
             {relatedArticles.length > 0 && (
               <div className="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm">
                 <h3 className="font-bold text-xs uppercase tracking-wider text-teal-deep mb-4 pb-2 border-b border-base-200">
-                  Ã€ DÃ©couvrir Ã‰galement
+                  À Découvrir Également
                 </h3>
                 <div className="space-y-4">
                   {relatedArticles.map((item) => (
@@ -487,14 +487,14 @@ export function ArticleDetailPage() {
             {/* Editorial Charter Box */}
             <div className="rounded-2xl border border-teal/30 bg-teal/5 p-6">
               <h4 className="text-xs font-bold uppercase tracking-wider text-teal-deep">
-                Charte DÃ©ontologique 9G MÃ‰DIA
+                Charte Déontologique 9G MÉDIA
               </h4>
               <p className="mt-2 text-xs leading-relaxed text-neutral/70">
-                Informations vÃ©rifiÃ©es, rigueur d'enquÃªte et perspective panafricaine indÃ©pendante. Les opinions exprimÃ©es en commentaires engagent leurs auteurs.
+                Informations vérifiées, rigueur d'enquête et perspective panafricaine indépendante. Les opinions exprimées en commentaires engagent leurs auteurs.
               </p>
               <div className="mt-4 pt-3 border-t border-teal/20">
                 <Link to="/contact" className="text-xs font-bold text-teal-deep hover:underline">
-                  Contacter la rÃ©daction de Kinshasa â†’
+                  Contacter la rédaction de Kinshasa →
                 </Link>
               </div>
             </div>
@@ -507,8 +507,8 @@ export function ArticleDetailPage() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onSuccess={handleAuthSuccess}
-        title="CrÃ©er un compte pour publier votre commentaire"
-        subtitle="Un profil gratuit est nÃ©cessaire pour signer vos contributions et garantir des Ã©changes constructifs sur 9G MÃ‰DIA."
+        title="Créer un compte pour publier votre commentaire"
+        subtitle="Un profil gratuit est nécessaire pour signer vos contributions et garantir des échanges constructifs sur 9G MÉDIA."
       />
     </>
   )
