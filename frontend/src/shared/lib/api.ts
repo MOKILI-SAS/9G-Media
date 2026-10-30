@@ -1,4 +1,4 @@
-﻿import axios, { isAxiosError } from 'axios'
+import axios, { isAxiosError } from 'axios'
 import type { BookingCreated, BookingPublic, NewsDto, ServiceDto } from '../types/api'
 import { getNews, getService, listNews, listServices } from './staticCatalog'
 
@@ -214,7 +214,7 @@ export async function sendContact(payload: Record<string, unknown>): Promise<voi
 
 export function setAuthToken(token: string) {
   if (token) {
-    api.defaults.headers.common['Authorization'] = "Bearer ${token}"
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`
   } else {
     delete api.defaults.headers.common['Authorization']
   }
@@ -242,6 +242,16 @@ export async function adminUpdateNews(id: string, payload: any): Promise<any> {
 export async function adminDeleteNews(id: string): Promise<void> {
   if (useStaticApi) return
   await api.delete(`/admin/news/${id}`)
+}
+
+export async function adminFetchBookings(): Promise<any[]> {
+  if (useStaticApi) return readBookings()
+  try {
+    const { data } = await api.get<{ data: any[] }>('/admin/bookings')
+    return data.data
+  } catch {
+    return readBookings()
+  }
 }
 
 export async function incrementViews(slug: string): Promise<void> {

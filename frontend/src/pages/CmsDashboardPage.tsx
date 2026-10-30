@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { type CatalogNews } from '../shared/lib/staticCatalog'
-import { loginAdmin, adminCreateNews, adminUpdateNews, adminDeleteNews, fetchNews } from '../shared/lib/api'
+import { loginAdmin, setAuthToken, adminCreateNews, adminUpdateNews, adminDeleteNews, adminFetchBookings, fetchNews } from '../shared/lib/api'
 import { DEFAULT_TEAM, type TeamMember } from './EquipePage'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { MediaManagerModal } from '../features/cms/MediaManagerModal'
@@ -34,7 +34,11 @@ export function CmsDashboardPage() {
   // Admin Session State
   const [isAdminAuth, setIsAdminAuth] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('9g_cms_auth') === 'true'
+      const stored = localStorage.getItem('9g_cms_auth')
+      if (stored) {
+        setAuthToken(stored)
+        return true
+      }
     }
     return false
   })
@@ -49,6 +53,7 @@ export function CmsDashboardPage() {
     try {
       const token = await loginAdmin(adminEmail.trim().toLowerCase(), adminPassword.trim())
       localStorage.setItem('9g_cms_auth', token)
+      setAuthToken(token)
       setIsAdminAuth(true)
       showToast('Bienvenue sur l’Espace Rédaction 9G MÉDIA.')
     } catch {
@@ -58,6 +63,7 @@ export function CmsDashboardPage() {
 
   const handleAdminLogout = () => {
     localStorage.removeItem('9g_cms_auth')
+    setAuthToken('')
     setIsAdminAuth(false)
     showToast('Session fermée.')
   }
@@ -127,7 +133,16 @@ export function CmsDashboardPage() {
   // Toast Notification
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
-  const reloadBookings = () => {
+  const reloadBookings = async () => {
+    try {
+      const data = await adminFetchBookings()
+      if (data && data.length > 0) {
+        setBookings(data)
+        return
+      }
+    } catch {
+      // fallback to localStorage
+    }
     try {
       const raw = localStorage.getItem('9g-bookings')
       if (raw) {

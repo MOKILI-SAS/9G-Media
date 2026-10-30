@@ -1,34 +1,62 @@
-﻿# SUIVI.md â€” JOURNAL DES MODIFICATIONS MOKILI (9G MÃ‰DIA)
+# SUIVI.md — JOURNAL DES MODIFICATIONS MOKILI (9G MEDIA)
 
-## 2026-09-11 â€” SESSION 1 : Audit Initial & Constitution MOKILI
-- **Action :** DÃ©couverte du framework central MOKILI Ã  l'emplacement `C:\Users\MONYANYO\Desktop\MONYANYO\ENTREPRISE\MOKILI\FRAMEWORK`.
-- **Analyse :** Inspection complÃ¨te du repository 9G MÃ‰DIA (`frontend`, `backend`, `prisma`, `docker-compose`, `netlify.toml`).
-- **VÃ©rifications techniques :**
-  - Build Frontend : SuccÃ¨s (`npm run build --prefix frontend` via `cmd /c`).
-  - Tests Backend : 4/4 tests rÃ©ussis (`vitest run` via `cmd /c`).
-- **Documents crÃ©Ã©s :**
+## 2026-09-11 — SESSION 1 : Audit Initial & Constitution MOKILI
+- **Action :** Decouverte du framework central MOKILI a l'emplacement `C:\Users\MONYANYO\Desktop\MONYANYO\ENTREPRISE\MOKILI\FRAMEWORK`.
+- **Analyse :** Inspection complete du repository 9G MEDIA (`frontend`, `backend`, `prisma`, `docker-compose`, `netlify.toml`).
+- **Verifications techniques :**
+  - Build Frontend : Succes (`npm run build --prefix frontend` via `cmd /c`).
+  - Tests Backend : 4/4 tests reussis (`vitest run` via `cmd /c`).
+- **Documents crees :**
   - `CLAUDE.md`
   - `PLAN.md`
   - `SUIVI.md`
   - `MOKILI-PROJECT-SPEC.md`
-## 2026-09-14 â€” SESSION 2 : ConformitÃ© Visuelle Panafricaine, Correction Bugs & Isolation CMS
-- **ConformitÃ© Photos Panafricaines :** Retrait de 100% des photos non-africaines/caucasiennes Ã  travers le site public, le CMS et les presets mÃ©dia (`media.ts`, `EmissionsPage.tsx`, `community.ts`, `MediaManagerModal.tsx`).
-- **Isolation du Back-office CMS :** DÃ©couplage strict du layout public (le header et footer de la landing page ne s'affichent plus dans `/cms` et `/admin`). IntÃ©gration d'un header et d'un footer Studio CMS dÃ©diÃ©s avec badge de statut.
-- **ExpÃ©rience de Lecture & Header Recherche :**
-  - Ajout d'une barre de recherche moderne et interactive dans le header (`Rechercher des vidÃ©os, articles...`).
-  - Correction du bug du temps de lecture : calcul dynamique fiable (`X min de lecture`, jamais vide).
-  - Ajout du compteur de vues en temps rÃ©el (`ðŸ‘ï¸ X vues`), du bouton de partage direct (`ðŸ”—`) et de la citation chapeau mise en valeur avec bordure d'accent.
-- **VÃ©rifications Framework MOKILI :**
-  - Build Frontend : SuccÃ¨s (`tsc --noEmit && vite build`, code 0).
-  - Tests Unitaires & IntÃ©gration : 4/4 Backend passÃ©s, 2/2 Frontend passÃ©s.
-- **Statut :** Conforme aux spÃ©cifications MOKILI et prÃªt pour dÃ©ploiement.
 
-## 2026-09-15 â€” SESSION 3 : Finalisation UX, Charte 9G & Nettoyage
-- **Charte Graphique :** Remplacement global de la couleur orange par le vert identitaire 9G MÃ‰DIA (`teal`).
+## 2026-09-14 — SESSION 2 : Conformite Visuelle Panafricaine, Correction Bugs & Isolation CMS
+- **Conformite Photos Panafricaines :** Retrait de 100% des photos non-africaines/caucasiennes a travers le site public, le CMS et les presets media (`media.ts`, `EmissionsPage.tsx`, `community.ts`, `MediaManagerModal.tsx`).
+- **Isolation du Back-office CMS :** Decouplage strict du layout public (le header et footer de la landing page ne s'affichent plus dans `/cms` et `/admin`). Integration d'un header et d'un footer Studio CMS dedies avec badge de statut.
+- **Experience de Lecture & Header Recherche :**
+  - Ajout d'une barre de recherche moderne et interactive dans le header (`Rechercher des videos, articles...`).
+  - Correction du calcul du temps de lecture dynamique (`X min de lecture`).
+  - Ajout du compteur de vues en temps reel, du bouton de partage direct et de la citation chapeau mise en valeur avec bordure d'accent.
+- **Verifications Framework MOKILI :**
+  - Build Frontend : Succes (`tsc --noEmit && vite build`, code 0).
+  - Tests Unitaires & Integration : 4/4 Backend passes, 2/2 Frontend passes.
+
+## 2026-09-15 — SESSION 3 : Finalisation UX, Charte 9G & Nettoyage
+- **Charte Graphique :** Remplacement global de la couleur orange par le vert identitaire 9G MEDIA (`teal`).
 - **Header & Navigation :**
-  - Logo 9G MÃ‰DIA en texte pur blanc.
-  - RÃ©organisation du menu (Articles aprÃ¨s Home, Renommage de 'TV & VOD' en 'Ã‰missions').
-  - Suppression de l'icÃ´ne hamburger et retrait du lien CMS de la landing page (le dashboard n'est accessible que via l'URL directe `/cms`).
-- **Contenus VidÃ©o :** Remplacement des identifiants YouTube de test (rickroll) par des liens d'Ã©missions valides.
-- **Tests & DÃ©ploiement :** SuccÃ¨s des builds frontend et tests backend. Modifications commitÃ©es et poussÃ©es sur le dÃ©pÃ´t (`master`). 
+  - Logo 9G MEDIA en texte pur blanc.
+  - Reorganisation du menu (Articles apres Home, Renommage de 'TV & VOD' en 'Emissions').
+  - Suppression de l'icone hamburger et retrait du lien CMS de la landing page (le dashboard n'est accessible que via l'URL directe `/cms`).
+- **Contenus Video :** Remplacement des identifiants YouTube de test par des liens d'emissions valides.
+- **Tests & Deploiement :** Succes des builds frontend et tests backend. Modifications commitees et poussees sur le depot (`master`).
 
+## 2026-10-06 — SESSION 4 : Lots 5 & 6 (JWT Auth, API CRUD, UTF-8 & Analytics)
+- **Nettoyage Encodage UTF-8 :** Correction des artefacts d'encodage sur l'ensemble du projet backend et `index.html`.
+- **Authentification JWT (Lot 6) :**
+  - Ajout du module JWT `backend/src/lib/jwt.ts` (`jsonwebtoken`).
+  - Endpoint de connexion securise `POST /api/v1/admin/login`.
+  - Middleware de verification du token Bearer sur toutes les routes admin.
+- **Persistance CRUD CMS (Lot 5) :**
+  - Extension de `storeTypes.ts`, `jsonStore.ts` et `prismaStore.ts` pour supporter la creation, mise a jour et suppression d'articles.
+  - Sauvegarde en base reelle plutot qu'en localStorage sur le CMS.
+  - Migration du schema Prisma : ajout des champs `youtubeUrl`, `imageUrl`, `views`, `clicks`.
+- **Analytics Vues Reelles :** Endpoint `POST /api/v1/news/:slug/view` appele dynamiquement lors de la consultation d'un article.
+
+## 2026-10-30 — SESSION 5 : Re-verification Approfondie Conformite Framework MOKILI
+- **Audit de Conformite Framework :** Re-verification systematique par rapport aux standards MOKILI (MOKILI MASTER PROMPT V2.0, MOKILI TECH CORE V2.0, MOKILI WEB SEO QUALITY GATE V1.1).
+- **Correctifs de Securite & Robustesse CMS :**
+  - Correction de l'interpolation du header Authorization dans `frontend/src/shared/lib/api.ts` (passage de la chaine litterale `Bearer ${token}` a l'expression evaluee avec backticks).
+  - Restauration de session CMS persistante avec re-injection automatique du token JWT dans axios (`setAuthToken`) au rechargement de la page.
+  - Liaison du CMS aux reservations serveur : ajout de `adminFetchBookings()` interrogeant `GET /api/v1/admin/bookings` avec fallback local.
+- **SEO & Indexabilite (Quality Gate SEO) :**
+  - Ajout de `Disallow: /cms` et `Disallow: /admin` dans `frontend/public/robots.txt` pour exclure les pages privees d'administration des moteurs et robots IA.
+  - Validation du balisage JSON-LD Schema.org (`NewsMediaOrganization`), meta tags Open Graph et Twitter Cards, et canonical URLs.
+- **Environnement & Documentation :**
+  - Mise a jour de `backend/.env.example` avec `JWT_SECRET`.
+  - Nettoyage des encodages et mise a jour des statuts dans `PLAN.md` et `SUIVI.md`.
+- **Validation Technique :**
+  - Build Frontend (`tsc --noEmit && vite build`) : Succes (code 0).
+  - Build Backend (`tsc -p tsconfig.json`) : Succes (code 0).
+  - Tests Unitaires & Integration (`vitest`) : 4/4 Backend passes, 2/2 Frontend passes.

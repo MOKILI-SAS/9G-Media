@@ -14,5 +14,9 @@ Allow: /mission
 Allow: /contact
 Allow: /lire/*
 
+# Protection des espaces d'administration (hors indexation)
+Disallow: /cms
+Disallow: /admin
+
 # Sitemaps
 Sitemap: https://nineg-media.netlify.app/sitemap.xml

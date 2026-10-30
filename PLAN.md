@@ -1,35 +1,48 @@
-﻿# PLAN.md â€” FEUILLE DE ROUTE & LOTS MOKILI (9G MÃ‰DIA)
+# PLAN.md — FEUILLE DE ROUTE & LOTS MOKILI (9G MEDIA)
 
-## LOT 0 â€” Audit initial & Constitution MOKILI (EN COURS)
-- **Objectif :** Analyse exhaustive du dÃ©pÃ´t, classification MOKILI, crÃ©ation des documents de pilotage sans modification du code applicatif.
-- **Fichiers concernÃ©s :** `CLAUDE.md`, `PLAN.md`, `SUIVI.md`, `MOKILI-PROJECT-SPEC.md`, `.mokili/config`
-- **Statut :** COMPLÃ‰TÃ‰
-
----
-
-## LOT 1 â€” SÃ©curitÃ© & StabilitÃ© de l'API
-- **Objectif :** Renforcer la validation des clÃ©s d'administration, la protection CSRF/CORS, la limitation de dÃ©bit (rate limiting) et la gestion d'erreurs sÃ©curisÃ©e.
-- **Fichiers concernÃ©s :** `backend/src/infra/env.ts`, `backend/src/modules/admin/router.ts`, `backend/src/app.ts`
-- **Statut :** COMPLÃ‰TÃ‰
+## LOT 0 — Audit initial & Constitution MOKILI
+- **Objectif :** Analyse exhaustive du depot, classification MOKILI, creation des documents de pilotage sans modification du code applicatif.
+- **Fichiers concernes :** `CLAUDE.md`, `PLAN.md`, `SUIVI.md`, `MOKILI-PROJECT-SPEC.md`, `.mokili/config`
+- **Statut :** COMPLETE
 
 ---
 
-## LOT 2 â€” Dashboard CMS & Analytique Ã‰ditoriale No-Code
-- **Objectif :** CrÃ©er une interface d'administration interactive (Dashboard CMS) accessible aux non-dÃ©veloppeurs pour la gestion d'articles, le suivi des demandes de rÃ©servation, et la visualisation des statistiques/analytiques (nombre de clics par page et article).
-- **Fichiers concernÃ©s :** `frontend/src/pages/CmsDashboardPage.tsx`, `frontend/src/app/router.tsx`, `backend/src/modules/analytics/router.ts`
-- **Statut :** EN COURS / ACHEVÃ‰ (UI + Local Storage)
+## LOT 1 — Securite & Stabilite de l'API
+- **Objectif :** Renforcer la validation des cles d'administration, la protection CSRF/CORS, la limitation de debit (rate limiting express) et la gestion d'erreurs securisee avec Zod.
+- **Fichiers concernes :** `backend/src/infra/env.ts`, `backend/src/modules/admin/router.ts`, `backend/src/app.ts`
+- **Statut :** COMPLETE
 
 ---
 
-## LOT 3 â€” Optimisation du Double-Store (Prisma MySQL & JSON Fallback)
-- **Objectif :** Garantir la cohÃ©rence parfaite du stockage sans perte de donnÃ©es lors du basculement `DB_DRIVER=file` <-> `DB_DRIVER=mysql`.
-- **Fichiers concernÃ©s :** `backend/src/infra/jsonStore.ts`, `backend/src/infra/prismaStore.ts`
-- **Statut :** PLANIFIÃ‰
+## LOT 2 — Dashboard CMS & Analytique Editoriale
+- **Objectif :** Creer une interface d'administration interactive (Dashboard CMS) accessible a la redaction pour la gestion des articles, le suivi des demandes de reservation, et la visualisation des statistiques/analytiques (vues et clics).
+- **Fichiers concernes :** `frontend/src/pages/CmsDashboardPage.tsx`, `frontend/src/app/router.tsx`
+- **Statut :** COMPLETE
 
 ---
 
-## LOT 4 â€” Standardisation VPS MOKILI V2 (H03 Deployment Ready)
-- **Objectif :** PrÃ©parer la configuration Systemd, Nginx reverse-proxy, SSL Certbot, et scripts de sauvegarde automatique selon le standard `MOKILI-VPS-SECURITY-DEPLOYMENT-V2.md`.
-- **Fichiers concernÃ©s :** `deploy/nginx.conf`, `deploy/nineg-api.service`, `deploy/backup.sh`
-- **Statut :** PLANIFIÃ‰
+## LOT 3 — Optimisation du Double-Store (Prisma MySQL & JSON Fallback)
+- **Objectif :** Garantir la coherence parfaite du stockage sans perte de donnees lors du basculement `DB_DRIVER=file` <-> `DB_DRIVER=mysql`. Nettoyage des encodages UTF-8.
+- **Fichiers concernes :** `backend/src/infra/jsonStore.ts`, `backend/src/infra/prismaStore.ts`, `backend/src/infra/storeTypes.ts`
+- **Statut :** COMPLETE
 
+---
+
+## LOT 4 — Standardisation VPS MOKILI V2 (H03 Deployment Ready)
+- **Objectif :** Preparer la configuration Docker Compose, Netlify et environnement VPS MOKILI H03.
+- **Fichiers concernes :** `docker-compose.yml`, `netlify.toml`, `backend/.env.example`
+- **Statut :** COMPLETE / EN COURS D'EXPLOITATION
+
+---
+
+## LOT 5 — CMS ↔ Base de donnees (CRUD Articles & Analytics)
+- **Objectif :** Interconnexion complete du CMS avec l'API Node.js pour creer, editer et supprimer des articles en base, ainsi que l'incrementation en temps reel du compteur de vues d'articles (`POST /api/v1/news/:slug/view`).
+- **Fichiers concernes :** `frontend/src/shared/lib/api.ts`, `frontend/src/pages/CmsDashboardPage.tsx`, `frontend/src/pages/ArticleDetailPage.tsx`, `backend/src/modules/news/router.ts`
+- **Statut :** COMPLETE
+
+---
+
+## LOT 6 — Authentification JWT Admin
+- **Objectif :** Protection securisee de l'espace CMS par jeton JWT emis par le backend (`POST /api/v1/admin/login`) avec validation middleware Bearer sur toutes les routes d'administration.
+- **Fichiers concernes :** `backend/src/lib/jwt.ts`, `backend/src/modules/admin/router.ts`, `frontend/src/shared/lib/api.ts`, `frontend/src/pages/CmsDashboardPage.tsx`
+- **Statut :** COMPLETE
