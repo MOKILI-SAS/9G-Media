@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { queryClient } from '../app/providers'
 import { Link } from 'react-router-dom'
 import { type CatalogNews } from '../shared/lib/staticCatalog'
 import { loginAdmin, setAuthToken, adminCreateNews, adminUpdateNews, adminDeleteNews, adminFetchBookings, fetchNews } from '../shared/lib/api'
@@ -11,23 +12,217 @@ import {
   deleteSubscriber,
   exportSubscribersCSV,
   exportSubscribersJSON,
+  importSubscribersBatch,
+  parseEmailsFromText,
   getCampaigns,
   sendNewsletterCampaign,
   type SubscriberItem,
   type NewsletterCampaign,
 } from '../shared/lib/community'
 
+
+/* --- HIGH-END EDITORIAL NEWSROOM ICONS --- */
+function IconArticle({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+      <path d="M6 6h10M6 10h10M6 14h6" />
+    </svg>
+  )
+}
+
+function IconVideo({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect width="18" height="14" x="3" y="5" rx="2" />
+      <polygon points="10 9 15 12 10 15 10 9" />
+    </svg>
+  )
+}
+
+function IconBriefcase({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect width="20" height="14" x="2" y="7" rx="2" />
+      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+    </svg>
+  )
+}
+
+function IconTeam({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  )
+}
+
+function IconMail({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  )
+}
+
+function IconChart({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 3v18h18" />
+      <path d="m19 9-5 5-4-4-3 3" />
+    </svg>
+  )
+}
+
+function IconPlus({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+function IconEdit({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+      <path d="m15 5 4 4" />
+    </svg>
+  )
+}
+
+function IconTrash({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+    </svg>
+  )
+}
+
+function IconEye({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+function IconSearch({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
+
+function IconClose({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  )
+}
+
+function IconGrid({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </svg>
+  )
+}
+
+function IconList({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <line x1="3" y1="6" x2="3.01" y2="6" />
+      <line x1="3" y1="12" x2="3.01" y2="12" />
+      <line x1="3" y1="18" x2="3.01" y2="18" />
+    </svg>
+  )
+}
+
+function IconExternal({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <polyline points="15 3 21 3 21 9" />
+      <line x1="10" y1="14" x2="21" y2="3" />
+    </svg>
+  )
+}
+
+function IconLogout({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  )
+}
+
+function IconCheck({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  )
+}
+
+function IconDownload({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  )
+}
+
+function IconUpload({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  )
+}
+
+function IconWhatsApp({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67Z" />
+    </svg>
+  )
+}
+
 export const RUBRIC_LABELS: Record<string, string> = {
-  articles: '📰 Articles & Enquêtes',
-  emissions: '📺 Émissions Générales',
-  documentaire: '🌍 Documentaire & Découverte',
-  decouverte: '🧭 Découverte & Tourisme',
-  portrait: '👤 Portrait & Trajectoires',
-  tasizomo: '🎙️ Tasizomo (Société)',
-  'ntoki-ya-kongo': '🎨 NTOKI YA KONGO (Art & Culture)',
-  'plateau-jeunes': '🚀 Plateau des Jeunes',
-  'recap-semaine': '📋 Récapitulatif Hebdo',
-  'sujet-weekend': '🌟 Sujet du Week-end',
+  articles: 'Articles & Enquêtes',
+  emissions: 'Émissions Générales',
+  documentaire: 'Documentaire & Découverte',
+  decouverte: 'Découverte & Tourisme',
+  portrait: 'Portrait & Trajectoires',
+  tasizomo: 'Tasizomo (Société)',
+  'ntoki-ya-kongo': 'NTOKI YA KONGO (Art & Culture)',
+  'plateau-jeunes': 'Plateau des Jeunes',
+  'recap-semaine': 'Récapitulatif Hebdo',
+  'sujet-weekend': 'Sujet du Week-end',
 }
 
 export function CmsDashboardPage() {
@@ -120,6 +315,11 @@ export function CmsDashboardPage() {
 
   // Subscribers & Newsletter State
   const [subscribers, setSubscribers] = useState<SubscriberItem[]>([])
+  // Batch Email Import State
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false)
+  const [importRawText, setImportRawText] = useState('')
+  const [detectedEmails, setDetectedEmails] = useState<string[]>([])
+
   const [campaigns, setCampaigns] = useState<NewsletterCampaign[]>([])
   const [subSearch, setSubSearch] = useState('')
   const [newSubEmail, setNewSubEmail] = useState('')
@@ -384,9 +584,12 @@ export function CmsDashboardPage() {
       } else {
         await adminCreateNews(payload)
       }
-      reloadArticles()
+      await reloadArticles()
+      await queryClient.invalidateQueries({ queryKey: ['news'] })
+      await queryClient.invalidateQueries({ queryKey: ['news-item'] })
+      window.dispatchEvent(new CustomEvent('9g_news_updated'))
       const isVideoRubric = ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(rubric) || !!youtubeUrl.trim()
-      showToast(editingId ? (isVideoRubric ? '✓ Émission mise à jour !' : '✓ Article mis à jour !') : (isVideoRubric ? '✓ Nouvelle émission publiée !' : '✓ Nouvel article publiée !'))
+      showToast(editingId ? (isVideoRubric ? 'Émission mise à jour avec succès.' : 'Article mis à jour avec succès.') : (isVideoRubric ? 'Nouvelle émission publiée avec succès.' : 'Nouvel article publié avec succès.'))
       setActiveTab(isVideoRubric ? 'emissions' : 'articles')
     } catch (err) {
       showToast('Erreur lors de la sauvegarde')
@@ -397,7 +600,10 @@ export function CmsDashboardPage() {
     if (!window.confirm('Voulez-vous supprimer définitivement cet article ?')) return
     try {
       await adminDeleteNews(id)
-      reloadArticles()
+      await reloadArticles()
+      await queryClient.invalidateQueries({ queryKey: ['news'] })
+      await queryClient.invalidateQueries({ queryKey: ['news-item'] })
+      window.dispatchEvent(new CustomEvent('9g_news_updated'))
       showToast('Article supprimé.')
     } catch {
       showToast('Erreur lors de la suppression')
@@ -508,7 +714,7 @@ export function CmsDashboardPage() {
       setNlPreview('')
       setNlBody('')
       reloadSubscribers()
-      showToast(`✉️ Newsletter diffusée avec succès à ${subscribers.length} abonnés !`)
+      showToast(`Newsletter diffusée avec succès à ${subscribers.length} abonnés.`)
     }, 1200)
   }
 
@@ -641,7 +847,7 @@ export function CmsDashboardPage() {
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-[120] rounded-xl bg-teal text-ink font-bold px-4 py-3 shadow-2xl flex items-center gap-2 text-xs animate-in slide-in-from-bottom duration-200">
-          <span>✨</span>
+          <IconCheck className='w-4 h-4 text-ink' />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -684,7 +890,8 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>📰 Articles</span>
+              <IconArticle className='w-3.5 h-3.5' />
+              <span>Articles</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                 activeTab === 'articles' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
               }`}>
@@ -700,7 +907,8 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>📺 Émissions & Vidéos</span>
+              <IconVideo className="w-3.5 h-3.5" />
+              <span>Émissions & Vidéos</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                 activeTab === 'emissions' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
               }`}>
@@ -716,7 +924,8 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>💼 Services & Devis</span>
+              <IconBriefcase className="w-3.5 h-3.5" />
+              <span>Services & Devis</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                 activeTab === 'services' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
               }`}>
@@ -732,7 +941,8 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>👥 Équipe</span>
+              <IconTeam className="w-3.5 h-3.5" />
+              <span>Équipe</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                 activeTab === 'team' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
               }`}>
@@ -748,7 +958,8 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>📬 Newsletter</span>
+              <IconMail className="w-3.5 h-3.5" />
+              <span>Newsletter</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                 activeTab === 'subscribers' ? 'bg-ink/20 text-ink' : 'bg-slate-800 text-slate-400'
               }`}>
@@ -764,7 +975,8 @@ export function CmsDashboardPage() {
                   : 'text-slate-300 hover:text-white hover:bg-slate-900'
               }`}
             >
-              <span>📊 Statistiques</span>
+              <IconChart className="w-3.5 h-3.5" />
+              <span>Statistiques</span>
             </button>
           </nav>
 
@@ -778,7 +990,8 @@ export function CmsDashboardPage() {
                   : 'bg-teal/15 text-teal hover:bg-teal hover:text-ink'
               }`}
             >
-              <span>✍️ Nouvel Article</span>
+              <IconPlus className="w-3.5 h-3.5" />
+              <span>Nouvel Article</span>
             </button>
 
             <button
@@ -789,7 +1002,8 @@ export function CmsDashboardPage() {
                   : 'bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white'
               }`}
             >
-              <span>▶️ Nouvelle Émission</span>
+              <IconVideo className="w-3.5 h-3.5" />
+              <span>Nouvelle Émission</span>
             </button>
           </div>
 
@@ -800,7 +1014,7 @@ export function CmsDashboardPage() {
               target="_blank"
               className="text-xs text-slate-400 hover:text-teal transition flex items-center gap-1"
             >
-              <span>🌐</span>
+              <IconExternal className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Voir le site public</span>
             </Link>
 
@@ -821,7 +1035,7 @@ export function CmsDashboardPage() {
               className="text-xs text-slate-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-900 transition"
               title="Déconnexion"
             >
-              🚪
+              <IconLogout className="w-3.5 h-3.5" />
             </button>
           </div>
 
@@ -842,7 +1056,7 @@ export function CmsDashboardPage() {
               {/* Search & Filter */}
               <div className="flex flex-wrap items-center gap-3 flex-1">
                 <div className="relative min-w-[240px] flex-1 max-w-md">
-                  <span className="absolute left-3 top-2.5 text-slate-500 text-xs">🔍</span>
+                  <span className="absolute left-3 top-2.5 text-slate-500"><IconSearch className="w-3.5 h-3.5" /></span>
                   <input
                     type="text"
                     value={searchTerm}
@@ -853,9 +1067,9 @@ export function CmsDashboardPage() {
                   {searchTerm && (
                     <button
                       onClick={() => setSearchTerm('')}
-                      className="absolute right-3 top-2 text-slate-400 hover:text-white text-xs"
+                      className="absolute right-3 top-2 text-slate-400 hover:text-white"
                     >
-                      ✕
+                      <IconClose className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -883,7 +1097,7 @@ export function CmsDashboardPage() {
                       viewMode === 'cards' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    🎴 Cartes
+                    <span className="flex items-center gap-1.5"><IconGrid className="w-3.5 h-3.5" /> Cartes</span>
                   </button>
                   <button
                     onClick={() => setViewMode('table')}
@@ -891,7 +1105,7 @@ export function CmsDashboardPage() {
                       viewMode === 'table' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    📑 Tableau
+                    <span className="flex items-center gap-1.5"><IconList className="w-3.5 h-3.5" /> Tableau</span>
                   </button>
                 </div>
 
@@ -899,7 +1113,7 @@ export function CmsDashboardPage() {
                   onClick={handleOpenNew}
                   className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl shadow-lg shadow-teal/10 px-4"
                 >
-                  ✨ Nouveau Sujet
+                  <span className="flex items-center gap-1.5"><IconPlus className="w-3.5 h-3.5" /> Nouveau Sujet</span>
                 </button>
               </div>
 
@@ -908,7 +1122,7 @@ export function CmsDashboardPage() {
             {/* Content Display */}
             {filteredArticles.length === 0 ? (
               <div className="py-20 text-center bg-slate-900/30 rounded-2xl border border-slate-800/50">
-                <p className="text-4xl mb-3">📰</p>
+                <div className="flex justify-center mb-3 text-slate-600"><IconArticle className="w-12 h-12" /></div>
                 <h3 className="text-base font-bold text-white">Aucun article ne correspond à votre recherche</h3>
                 <p className="text-xs text-slate-400 mt-1">Modifiez vos critères ou rédigez une nouvelle publication.</p>
                 <button
@@ -980,7 +1194,7 @@ export function CmsDashboardPage() {
                         target="_blank"
                         className="text-xs text-slate-400 hover:text-white transition flex items-center gap-1"
                       >
-                        <span>👁️</span>
+                        <IconEye className="w-3.5 h-3.5" />
                         <span>Voir</span>
                       </Link>
 
@@ -989,13 +1203,14 @@ export function CmsDashboardPage() {
                           onClick={() => handleOpenEdit(art)}
                           className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-slate-200 border-none rounded-lg font-bold"
                         >
-                          ✏️ Éditer
+                          <span className="flex items-center gap-1"><IconEdit className="w-3 h-3" /> Éditer</span>
                         </button>
                         <button
                           onClick={() => handleDeleteArticle(art.id)}
                           className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
+                          title="Supprimer"
                         >
-                          🗑️
+                          <IconTrash className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -1058,19 +1273,20 @@ export function CmsDashboardPage() {
                                 className="btn btn-xs btn-ghost text-slate-400 hover:text-white"
                                 title="Voir"
                               >
-                                👁️
+                                <IconEye className="w-3.5 h-3.5" />
                               </Link>
                               <button
                                 onClick={() => handleOpenEdit(art)}
                                 className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg"
                               >
-                                ✏️ Éditer
+                                <span className='flex items-center gap-1'><IconEdit className='w-3 h-3' /> Éditer</span>
                               </button>
                               <button
                                 onClick={() => handleDeleteArticle(art.id)}
                                 className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
+                                title="Supprimer"
                               >
-                                🗑️
+                                <IconTrash className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </td>
@@ -1097,7 +1313,7 @@ export function CmsDashboardPage() {
                   Chaîne Multimédia & Studio Audiovisuel
                 </span>
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
-                  <span>📺 Émissions & Vidéos YouTube</span>
+                  <span className="flex items-center gap-2"><IconVideo className="w-5 h-5 text-teal" /> Émissions & Vidéos YouTube</span>
                   <span className="text-xs rounded-full bg-red-600 text-white font-bold px-2 py-0.5">
                     {filteredEmissions.length} en ligne
                   </span>
@@ -1119,7 +1335,7 @@ export function CmsDashboardPage() {
             {/* Video Content Grid */}
             {filteredEmissions.length === 0 ? (
               <div className="py-20 text-center bg-slate-900/30 rounded-2xl border border-slate-800/50">
-                <p className="text-4xl mb-3">📺</p>
+                <div className="flex justify-center mb-3 text-slate-600"><IconVideo className="w-12 h-12" /></div>
                 <h3 className="text-base font-bold text-white">Aucune émission ou vidéo trouvée</h3>
                 <p className="text-xs text-slate-400 mt-1">Ajoutez votre première émission YouTube pour l'afficher sur le site.</p>
                 <button
@@ -1186,7 +1402,7 @@ export function CmsDashboardPage() {
                           target="_blank"
                           className="text-xs text-slate-400 hover:text-white transition flex items-center gap-1"
                         >
-                          <span>👁️</span>
+                          <IconEye className='w-3.5 h-3.5' />
                           <span>Voir</span>
                         </Link>
                         {art.youtubeUrl && (
@@ -1206,13 +1422,13 @@ export function CmsDashboardPage() {
                           onClick={() => handleOpenEdit(art)}
                           className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-slate-200 border-none rounded-lg font-bold"
                         >
-                          ✏️ Éditer
+                          <span className='flex items-center gap-1'><IconEdit className='w-3 h-3' /> Éditer</span>
                         </button>
                         <button
                           onClick={() => handleDeleteArticle(art.id)}
                           className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
                         >
-                          🗑️
+                          <IconTrash className='w-3.5 h-3.5' />
                         </button>
                       </div>
                     </div>
@@ -1235,7 +1451,7 @@ export function CmsDashboardPage() {
                   Prestations Commerciales & Régie 9G
                 </span>
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
-                  <span>💼 Demandes de Devis & Réservations</span>
+                  <span className="flex items-center gap-2"><IconBriefcase className="w-5 h-5 text-teal" /> Demandes de Devis & Réservations</span>
                   <span className="text-xs rounded-full bg-teal text-ink font-bold px-2 py-0.5">
                     {filteredBookings.length} demandes
                   </span>
@@ -1253,7 +1469,7 @@ export function CmsDashboardPage() {
                   rel="noopener noreferrer"
                   className="btn btn-sm bg-[#25D366] hover:bg-[#20ba59] text-white font-bold border-none rounded-xl shadow-lg shadow-[#25D366]/20 px-4 flex items-center gap-1.5"
                 >
-                  <span>💬 WhatsApp (+243 814 231 661)</span>
+                  <span className="flex items-center gap-1.5"><IconWhatsApp className="w-4 h-4" /> WhatsApp (+243 814 231 661)</span>
                 </a>
               </div>
             </div>
@@ -1356,7 +1572,11 @@ export function CmsDashboardPage() {
                                     : 'bg-amber-500/20 text-amber-300'
                                 }`}
                               >
-                                {b.status === 'confirmed' ? '✓ Confirmé' : '⏳ En attente'}
+                                {b.status === 'confirmed' ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Confirmé</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-amber-400"><span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>En attente</span>
+                          )}
                               </span>
                             </td>
                             <td className="py-3 px-4 text-right">
@@ -1368,21 +1588,21 @@ export function CmsDashboardPage() {
                                   className="btn btn-xs bg-[#25D366]/20 text-[#25D366] hover:bg-[#25D366] hover:text-white border-none rounded-lg font-bold"
                                   title="Ouvrir WhatsApp"
                                 >
-                                  💬 WhatsApp
+                                  <span className="flex items-center gap-1"><IconWhatsApp className="w-3.5 h-3.5" /> WhatsApp</span>
                                 </a>
                                 <a
                                   href={`mailto:${b.emailRaw || b.email}?subject=Réservation%209G%20MÉDIA%20${b.reference}`}
                                   className="btn btn-xs bg-slate-800 text-slate-300 hover:text-white border-none rounded-lg"
                                   title="Envoyer un e-mail"
                                 >
-                                  ✉️
+                                  <IconMail className='w-3.5 h-3.5' />
                                 </a>
                                 <button
                                   onClick={() => handleDeleteBooking(b.reference)}
                                   className="btn btn-xs bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-400 border-none rounded-lg"
                                   title="Supprimer la réservation"
                                 >
-                                  🗑️
+                                  <IconTrash className='w-3.5 h-3.5' />
                                 </button>
                               </div>
                             </td>
@@ -1417,11 +1637,11 @@ export function CmsDashboardPage() {
                   <span>
                     {youtubeUrl || rubric !== 'articles'
                       ? editingId
-                        ? '✏️ Modifier l’Émission'
-                        : '▶️ Nouvelle Émission Vidéo'
+                        ? 'Modifier l’Émission'
+                        : 'Nouvelle Émission Vidéo'
                       : editingId
-                        ? '✏️ Modifier l’Article'
-                        : '✨ Nouvel Article Rédactionnel'}
+                        ? 'Modifier l’Article'
+                        : 'Nouvel Article Rédactionnel'}
                   </span>
                   {editingId && <span className="text-[10px] font-mono text-teal">ID: {editingId}</span>}
                 </h2>
@@ -1440,7 +1660,7 @@ export function CmsDashboardPage() {
                   onClick={handleSaveArticle}
                   className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 shadow-lg px-6 rounded-xl"
                 >
-                  💾 {editingId ? 'Enregistrer les Modifications' : 'Publier l’Article'}
+                  <span className="flex items-center gap-2"><IconCheck className="w-4 h-4" /> {editingId ? 'Enregistrer les modifications' : 'Publier l’article'}</span>
                 </button>
               </div>
             </div>
@@ -1503,14 +1723,14 @@ export function CmsDashboardPage() {
                 <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                   <div className="flex items-center justify-between mb-2">
                     <label className="block text-xs font-bold text-slate-300 uppercase">
-                      🖼️ Image de Couverture Principale
+                      Image de Couverture Principale
                     </label>
                     <button
                       type="button"
                       onClick={() => openMediaManager('cover')}
                       className="text-xs text-teal hover:underline font-bold flex items-center gap-1"
                     >
-                      <span>📁 Ouvrir le Gestionnaire</span>
+                      <span className="flex items-center gap-1"><IconUpload className="w-3.5 h-3.5" /> Ouvrir le gestionnaire</span>
                     </button>
                   </div>
 
@@ -1526,13 +1746,13 @@ export function CmsDashboardPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <span className="rounded bg-teal/20 text-teal px-2 py-0.5 text-[10px] font-bold uppercase inline-block mb-1">
-                          ✓ Photo Active
+                          Photo active
                         </span>
                         <p className="text-xs text-slate-300 truncate font-mono">
                           {imageUrl.startsWith('data:') ? 'Image locale importée' : imageUrl}
                         </p>
                         <p className="text-xs text-teal font-semibold mt-1.5 group-hover:underline">
-                          🔄 Cliquer pour changer dans le gestionnaire de photos →
+                          Cliquer pour changer l'image via le gestionnaire →
                         </p>
                       </div>
                     </div>
@@ -1541,12 +1761,12 @@ export function CmsDashboardPage() {
                       onClick={() => openMediaManager('cover')}
                       className="border-2 border-dashed border-teal/40 hover:border-teal bg-teal/5 hover:bg-teal/10 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group"
                     >
-                      <span className="text-3xl group-hover:scale-110 transition">📁</span>
+                      <div className="text-teal group-hover:scale-110 transition"><IconUpload className="w-8 h-8" /></div>
                       <p className="text-xs font-bold text-teal">
-                        Cliquer ici pour choisir une photo (Gestionnaire de Médias)
+                        Cliquer pour importer ou choisir une image
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        Photothèque panafricaine, portraits ou import depuis votre appareil
+                        Glissez-déposez un fichier local (JPEG, PNG, WEBP) ou renseignez une URL
                       </p>
                     </div>
                   )}
@@ -1556,7 +1776,7 @@ export function CmsDashboardPage() {
                 <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-bold text-slate-300 uppercase flex items-center gap-1.5">
-                      <span>▶️ Vidéo YouTube Associée</span>
+                      <span>Vidéo YouTube Associée</span>
                       <span className="text-[10px] font-normal text-slate-400">(Émissions, Documentaires, etc.)</span>
                     </label>
                     {youtubeUrl && (
@@ -1646,7 +1866,7 @@ export function CmsDashboardPage() {
                       onClick={() => insertFormatting('link')}
                       className="btn btn-xs bg-slate-900 text-blue-300 border-slate-700 hover:bg-slate-800"
                     >
-                      🔗 Lien
+                      <span className="flex items-center gap-1"><IconExternal className="w-3 h-3" /> Lien</span>
                     </button>
 
                     <div className="h-4 w-px bg-slate-800 mx-1" />
@@ -1657,7 +1877,7 @@ export function CmsDashboardPage() {
                       onClick={() => openMediaManager('article_body')}
                       className="btn btn-xs bg-teal/20 text-teal border-teal/40 hover:bg-teal hover:text-ink font-bold"
                     >
-                      🖼️ Insérer Photo (Gestionnaire)
+                      <span className="flex items-center gap-1"><IconUpload className="w-3 h-3" /> Insérer image</span>
                     </button>
                     <button
                       type="button"
@@ -1685,7 +1905,7 @@ export function CmsDashboardPage() {
                 <div className="sticky top-20 bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <span>👁️</span>
+                      <IconEye className='w-3.5 h-3.5' />
                       <span>Aperçu Public en Direct</span>
                     </span>
                     <span className="text-[10px] rounded bg-teal/20 text-teal px-2 py-0.5 font-bold">
@@ -1755,7 +1975,7 @@ export function CmsDashboardPage() {
                     onClick={handleOpenNewMember}
                     className="btn btn-xs bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-lg"
                   >
-                    ➕ Ajouter un membre
+                    <span className="flex items-center gap-1.5"><IconPlus className="w-3 h-3" /> Ajouter un membre</span>
                   </button>
                 </div>
 
@@ -1783,14 +2003,14 @@ export function CmsDashboardPage() {
                           className="btn btn-xs btn-ghost text-slate-300 hover:text-white"
                           title="Modifier"
                         >
-                          ✏️
+                          <IconEdit className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteMember(m.id)}
                           className="btn btn-xs btn-ghost text-slate-500 hover:text-red-400"
                           title="Supprimer"
                         >
-                          🗑️
+                          <IconTrash className='w-3.5 h-3.5' />
                         </button>
                       </div>
                     </div>
@@ -1805,7 +2025,7 @@ export function CmsDashboardPage() {
               >
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                   <h4 className="font-bold text-white text-sm">
-                    {editingMemberId ? '✏️ Modifier le Membre' : '➕ Nouveau Membre'}
+                    {editingMemberId ? 'Modifier le Membre' : 'Nouveau Membre'}
                   </h4>
                   {editingMemberId && (
                     <button
@@ -1857,7 +2077,7 @@ export function CmsDashboardPage() {
                       onClick={() => openMediaManager('team_photo')}
                       className="text-[11px] text-teal hover:underline font-bold"
                     >
-                      📁 Choisir dans le Gestionnaire
+                      Changer la photo
                     </button>
                   </div>
 
@@ -1940,13 +2160,13 @@ export function CmsDashboardPage() {
                     onClick={exportSubscribersCSV}
                     className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg font-bold"
                   >
-                    📥 Export CSV
+                    <span className="flex items-center gap-1.5"><IconDownload className="w-3.5 h-3.5" /> Export CSV</span>
                   </button>
                   <button
                     onClick={exportSubscribersJSON}
                     className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg font-bold"
                   >
-                    📥 Export JSON
+                    <span className="flex items-center gap-1.5"><IconDownload className="w-3.5 h-3.5" /> Export JSON</span>
                   </button>
                 </div>
               </div>
@@ -1955,7 +2175,7 @@ export function CmsDashboardPage() {
             {/* Newsletter Dispatch Studio */}
             <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <span>📨 Studio d’Envoi de Newsletter</span>
+                <span className="flex items-center gap-2"><IconMail className="w-5 h-5 text-teal" /> Diffusion Newsletter</span>
                 <span className="text-[11px] font-mono rounded bg-teal/20 text-teal px-2 py-0.5 font-bold">
                   {subscribers.length} destinataires
                 </span>
@@ -2030,7 +2250,7 @@ export function CmsDashboardPage() {
                     disabled={isSendingNl}
                     className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl px-6 shadow-lg"
                   >
-                    {isSendingNl ? 'Envoi en cours...' : `✉️ Diffuser à ${subscribers.length} abonnés`}
+                    {isSendingNl ? 'Envoi en cours...' : `Diffuser à ${subscribers.length} abonnés`}
                   </button>
                 </div>
               </form>
@@ -2051,23 +2271,148 @@ export function CmsDashboardPage() {
                 </div>
               </div>
 
-              {/* Quick Add Subscriber Form */}
-              <form onSubmit={handleAddSubscriberSubmit} className="flex gap-2">
-                <input
-                  type="email"
-                  required
-                  value={newSubEmail}
-                  onChange={(e) => setNewSubEmail(e.target.value)}
-                  placeholder="Ajouter manuellement un e-mail..."
-                  className="input input-sm input-bordered flex-1 bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
-                />
+              
+              {/* Add & Batch Import Subscribers */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <form onSubmit={handleAddSubscriberSubmit} className="flex flex-1 gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={newSubEmail}
+                    onChange={(e) => setNewSubEmail(e.target.value)}
+                    placeholder="Ajouter manuellement un e-mail..."
+                    className="input input-sm input-bordered flex-1 bg-slate-950 text-white border-slate-700 text-xs rounded-xl"
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl"
+                  >
+                    <IconPlus className="w-3.5 h-3.5" />
+                    <span>Ajouter</span>
+                  </button>
+                </form>
                 <button
-                  type="submit"
-                  className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 rounded-xl"
+                  type="button"
+                  onClick={() => {
+                    setIsImportModalOpen(true)
+                    setImportRawText('')
+                    setDetectedEmails([])
+                  }}
+                  className="btn btn-sm bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white rounded-xl flex items-center gap-1.5 shrink-0"
                 >
-                  ➕ Ajouter
+                  <IconUpload className="w-3.5 h-3.5" />
+                  <span>Importer une base</span>
                 </button>
-              </form>
+              </div>
+
+              {/* Batch Email Import Modal */}
+              {isImportModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+                  <div
+                    className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+                    onClick={() => setIsImportModalOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="relative w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0d1117] p-5 sm:p-6 shadow-2xl text-slate-100 flex flex-col max-h-[90vh] overflow-y-auto">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                      <div>
+                        <h3 className="font-bold text-base text-white">Importer une base de contacts e-mails</h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          CSV, TXT, JSON ou copier-coller brut de liste d'adresses
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsImportModalOpen(false)}
+                        className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                      >
+                        <IconClose className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-4 pt-4">
+                      {/* File upload input */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                          1. Charger depuis un fichier (.csv, .txt, .json)
+                        </label>
+                        <input
+                          type="file"
+                          accept=".csv,.txt,.json,text/plain,text/csv,application/json"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            if (!file) return
+                            const reader = new FileReader()
+                            reader.onload = (evt) => {
+                              const text = (evt.target?.result as string) || ''
+                              setImportRawText(text)
+                              const parsed = parseEmailsFromText(text)
+                              setDetectedEmails(parsed)
+                            }
+                            reader.readAsText(file)
+                          }}
+                          className="file-input file-input-bordered file-input-sm w-full bg-slate-950 text-slate-300 border-slate-700 rounded-xl text-xs"
+                        />
+                      </div>
+
+                      {/* Raw text area */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                          2. Ou coller directement du texte contenant des e-mails
+                        </label>
+                        <textarea
+                          rows={6}
+                          value={importRawText}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setImportRawText(val)
+                            const parsed = parseEmailsFromText(val)
+                            setDetectedEmails(parsed)
+                          }}
+                          placeholder="jean.dupont@gmail.com, contact@entreprise.cd&#10;sarah.mutombo@yahoo.fr&#10;..."
+                          className="textarea textarea-bordered w-full bg-slate-950 text-white border-slate-700 text-xs rounded-xl font-mono"
+                        />
+                      </div>
+
+                      {/* Live detection counter */}
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+                        <span className="text-slate-400">Adresses valides uniques détectées :</span>
+                        <span className="font-bold font-mono text-teal text-sm">
+                          {detectedEmails.length}
+                        </span>
+                      </div>
+
+                      {/* Action buttons */}
+                      <div className="flex items-center justify-end gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsImportModalOpen(false)}
+                          className="btn btn-sm btn-ghost text-slate-400 hover:text-white rounded-xl"
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="button"
+                          disabled={detectedEmails.length === 0}
+                          onClick={() => {
+                            if (detectedEmails.length === 0) return
+                            const res = importSubscribersBatch(detectedEmails, 'Import Fichier CMS')
+                            showToast(`${res.addedCount} abonnés ajoutés (${res.duplicateCount} doublons ignorés).`)
+                            reloadSubscribers()
+                            setIsImportModalOpen(false)
+                            setImportRawText('')
+                            setDetectedEmails([])
+                          }}
+                          className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 disabled:opacity-50 rounded-xl px-5"
+                        >
+                          Importer {detectedEmails.length > 0 ? `(${detectedEmails.length})` : ''}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
 
               <div className="max-h-64 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl">
                 {filteredSubscribers.map((s) => (
@@ -2083,7 +2428,7 @@ export function CmsDashboardPage() {
                       className="text-slate-500 hover:text-red-400 text-xs p-1"
                       title="Supprimer"
                     >
-                      🗑️
+                      <IconTrash className='w-3.5 h-3.5' />
                     </button>
                   </div>
                 ))}

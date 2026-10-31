@@ -329,6 +329,53 @@ export function deleteSubscriber(id: string): void {
   saveSubscribers(list)
 }
 
+export function parseEmailsFromText(text: string): string[] {
+  const matches = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)
+  return matches ? Array.from(new Set(matches.map((e) => e.toLowerCase().trim()))) : []
+}
+
+export function importSubscribersBatch(
+  emails: string[],
+  source = 'Import Fichier / Base'
+): { addedCount: number; duplicateCount: number; invalidCount: number } {
+  const currentList = getSubscribers()
+  const existingSet = new Set(currentList.map((s) => s.email.toLowerCase()))
+  let addedCount = 0
+  let duplicateCount = 0
+  let invalidCount = 0
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  const newSubscribers: SubscriberItem[] = []
+
+  for (const raw of emails) {
+    const clean = raw.trim().toLowerCase()
+    if (!clean) continue
+    if (!emailRegex.test(clean)) {
+      invalidCount++
+      continue
+    }
+    if (existingSet.has(clean)) {
+      duplicateCount++
+      continue
+    }
+    existingSet.add(clean)
+    newSubscribers.push({
+      id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      email: clean,
+      subscribedAt: new Date().toISOString(),
+      source,
+      status: 'active',
+    })
+    addedCount++
+  }
+
+  if (addedCount > 0) {
+    saveSubscribers([...newSubscribers, ...currentList])
+  }
+
+  return { addedCount, duplicateCount, invalidCount }
+}
+
 export function exportSubscribersCSV(): void {
   const list = getSubscribers()
   const headers = ['ID', 'Email', 'Date Inscription', 'Source', 'Statut']

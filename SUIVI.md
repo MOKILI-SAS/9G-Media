@@ -87,3 +87,25 @@
 - **Validation Build & Tests :**
   - Tests unitaires et d'intégration : 6/6 passés avec succès.
   - Compilation production (`npm run build`) : 100% validée sans erreur.
+
+## 2026-10-31 — SESSION 8 : Refonte UX Newsroom du CMS, Synchronisation Temps Réel & Import Batch Emails
+- **Synchronisation Directe CMS -> Site Public :**
+  - Ajustement de `useStaticApi = rawBase === 'static'` et de l'URL de base dans `frontend/src/shared/lib/api.ts` pour garantir la persistance backend systématique en dev (proxy Vite port 4000) et en prod (Nginx Hostinger).
+  - Invalidation dynamique du cache TanStack Query (`queryClient.invalidateQueries({ queryKey: ['news'] })` et `['news-item']`) lors de la création, modification et suppression d'articles, avec dispatch de l'événement `9g_news_updated`.
+  - Toute modification dans le CMS prend effet immédiatement sur le site public sans rechargement de page.
+- **Suppression Intégrale des Emojis & Élévation UX Newsroom :**
+  - Remplacement de 100% des emojis infantilisants par des icônes vectorielles SVG épurées (style Bloomberg / Reuters / Ghost) : navigation par onglets, badges de statut, boutons d'action (Éditer, Supprimer, Voir), formulaires et alertes.
+  - Suppression du sentiment de projet généré par IA pour une ergonomie de salle de rédaction professionnelle haut de gamme.
+- **Gestionnaire Multimédia Direct (Sans Photothèque Superflue) :**
+  - Élimination de l'ancien catalogue statique mocké au profit d'un sélecteur direct moderne (`MediaManagerModal.tsx`).
+  - Clic direct sur l'image ou la vidéo pour ouvrir l'importateur : glisser-déposer de fichiers locaux (JPEG, PNG, WEBP), explorateur de fichiers ou saisie d'URL directe avec prévisualisation immédiate.
+- **Responsivité Optimisée du Studio CMS :**
+  - Conteneur de navigation horizontal fluide (`overflow-x-auto no-scrollbar`) pour un affichage irréprochable sur mobile et tablette.
+  - Adaptation réactive des tableaux de données, des statistiques, du split-screen de rédaction et des fiches membres.
+- **Importation en Masse de Bases d'Emails :**
+  - Ajout du bouton "Importer une base" à côté de l'ajout manuel dans l'onglet Newsletter.
+  - Modal d'importation supportant le glisser-déposer de fichiers (.csv, .txt, .json) ou le copier-coller de listes brutes.
+  - Détection automatique, déduplication, validation syntaxique (`parseEmailsFromText` & `importSubscribersBatch`) et feedback en temps réel.
+- **Validation Technique :**
+  - Tests unitaires et d'intégration : 6/6 passés avec succès (`npm run test`).
+  - Compilation production : validée avec succès (`npm run build`).

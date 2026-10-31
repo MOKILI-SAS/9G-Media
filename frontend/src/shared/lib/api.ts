@@ -3,7 +3,7 @@ import type { BookingCreated, BookingPublic, NewsDto, ServiceDto } from '../type
 import { getNews, getService, listNews, listServices } from './staticCatalog'
 
 const rawBase = import.meta.env.VITE_API_URL?.trim() ?? ''
-export const useStaticApi = !rawBase || rawBase === 'static'
+export const useStaticApi = rawBase === 'static'
 
 type Lang = 'fr' | 'en'
 
