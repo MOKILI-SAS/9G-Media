@@ -45,12 +45,6 @@ export function AuthModal({
     onClose()
   }
 
-  function handleDemoLogin() {
-    const demoUser = loginOrRegister('Aimé Mukendi (Kinshasa)', 'aime.mukendi@9gmedias.cd')
-    onSuccess?.(demoUser)
-    onClose()
-  }
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/80 backdrop-blur-sm animate-fade-in">
       <div
@@ -165,17 +159,6 @@ export function AuthModal({
             {tab === 'register' ? 'Créer mon compte' : 'Se connecter'}
           </button>
         </form>
-
-        <div className="mt-5 pt-4 border-t border-white/10 text-center">
-          <p className="text-[11px] text-white/50 mb-2">Pour tester sans remplir le formulaire :</p>
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            className="text-xs font-bold text-teal hover:underline inline-flex items-center gap-1"
-          >
-            ⚡ Connexion rapide en 1 clic (Profil Démo)
-          </button>
-        </div>
       </div>
     </div>
   )
