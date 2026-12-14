@@ -11,7 +11,7 @@
 ## 2. CLASSIFICATION MOKILI
 - **Profil MOKILI :** Media (Primary) + Vitrine + Web App (Secondary)
 - **Niveau d'Architecture :** Niveau C (Frontend React + Backend API Node/Express)
-- **Hébergement :** H03 (VPS Hostinger unifié : Nginx pour Frontend SPA + API Node.js & Persistance MySQL)
+- **Hébergement :** H03 (VPS Hostinger unifié : Nginx pour `https://9gmedia.com` + `https://dash.9gmedia.com` + API Node.js & Persistance MySQL 8 ; DNS sur GoDaddy)
 
 ---
 

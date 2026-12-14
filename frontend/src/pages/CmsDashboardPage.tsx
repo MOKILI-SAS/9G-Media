@@ -254,6 +254,23 @@ export function CmsDashboardPage() {
     return false
   })
   const [adminEmail, setAdminEmail] = useState('')
+  const [loggedAdminEmail, setLoggedAdminEmail] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('9g_cms_email') || 'admin@9gmedia.com' : 'admin@9gmedia.com'))
+  const isDashDomain = typeof window !== 'undefined' && (window.location.hostname === 'dash.9gmedia.com' || window.location.hostname.startsWith('dash.'))
+  const publicSiteUrl = isDashDomain ? 'https://9gmedia.com/' : '/'
+
+  useEffect(() => {
+    document.title = 'CMS Studio — 9G MÉDIA'
+    let robots = document.querySelector('meta[name="robots"]')
+    if (!robots) {
+      robots = document.createElement('meta')
+      robots.setAttribute('name', 'robots')
+      document.head.appendChild(robots)
+    }
+    robots.setAttribute('content', 'noindex, nofollow')
+    return () => {
+      robots?.remove()
+    }
+  }, [])
   const [adminPassword, setAdminPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState('')
@@ -262,8 +279,11 @@ export function CmsDashboardPage() {
     e.preventDefault()
     setLoginError('')
     try {
-      const token = await loginAdmin(adminEmail.trim().toLowerCase(), adminPassword.trim())
+      const normalizedEmail = adminEmail.trim().toLowerCase()
+      const token = await loginAdmin(normalizedEmail, adminPassword.trim())
       localStorage.setItem('9g_cms_auth', token)
+      localStorage.setItem('9g_cms_email', normalizedEmail)
+      setLoggedAdminEmail(normalizedEmail)
       setAuthToken(token)
       setIsAdminAuth(true)
       showToast('Bienvenue sur l’Espace Rédaction 9G MÉDIA.')
@@ -274,6 +294,7 @@ export function CmsDashboardPage() {
 
   const handleAdminLogout = () => {
     localStorage.removeItem('9g_cms_auth')
+    localStorage.removeItem('9g_cms_email')
     setAuthToken('')
     setIsAdminAuth(false)
     showToast('Session fermée.')
@@ -856,7 +877,7 @@ export function CmsDashboardPage() {
                 autoComplete="email"
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="votre-adresse@9gmedias.cd"
+                placeholder="admin@9gmedia.com"
                 className="input input-bordered w-full bg-slate-950/80 text-white border-white/15 focus:border-teal text-sm rounded-xl"
               />
             </div>
@@ -894,9 +915,15 @@ export function CmsDashboardPage() {
           </form>
 
           <div className="mt-6 pt-5 border-t border-white/5 text-center">
-            <Link to="/" className="text-xs text-slate-400 hover:text-white transition">
-              ← Retourner au site public 9G MÉDIA
-            </Link>
+            {isDashDomain ? (
+              <a href="https://9gmedia.com/" className="text-xs text-slate-400 hover:text-white transition">
+                ← Retourner au site public 9G MÉDIA
+              </a>
+            ) : (
+              <Link to="/" className="text-xs text-slate-400 hover:text-white transition">
+                ← Retourner au site public 9G MÉDIA
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -1071,14 +1098,15 @@ export function CmsDashboardPage() {
 
           {/* User Profile & Actions */}
           <div className="flex items-center gap-3">
-            <Link
-              to="/"
+            <a
+              href={publicSiteUrl}
               target="_blank"
+              rel="noopener noreferrer"
               className="text-xs text-slate-400 hover:text-teal transition flex items-center gap-1"
             >
               <IconExternal className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Voir le site public</span>
-            </Link>
+            </a>
 
             <div className="h-4 w-px bg-slate-800 hidden sm:block" />
 
@@ -1088,7 +1116,7 @@ export function CmsDashboardPage() {
               </div>
               <div className="hidden md:block text-left">
                 <span className="block text-[11px] font-bold text-white leading-none">Rédaction 9G</span>
-                <span className="block text-[9px] text-teal font-mono">admin@9gmedias.cd</span>
+                <span className="block text-[9px] text-teal font-mono">{loggedAdminEmail}</span>
               </div>
             </div>
 
@@ -2614,9 +2642,9 @@ export function CmsDashboardPage() {
               <span>Système Connecté & Sécurisé</span>
             </span>
             <span className="text-slate-700">·</span>
-            <Link to="/" className="text-slate-400 hover:text-teal font-medium transition">
+            <a href={publicSiteUrl} className="text-slate-400 hover:text-teal font-medium transition">
               ← Retour au site public
-            </Link>
+            </a>
           </div>
         </div>
       </footer>

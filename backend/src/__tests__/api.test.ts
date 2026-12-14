@@ -10,7 +10,7 @@ const env: Env = {
   PORT: 4000,
   DB_DRIVER: 'file',
   FRONTEND_ORIGIN: 'http://localhost:5173',
-  ADMIN_EMAIL: 'admin@9gmedias.cd',
+  ADMIN_EMAIL: 'admin@9gmedia.com',
   ADMIN_PASSWORD: 'TestPassword9G!',
   ADMIN_API_KEY: 'test-admin-key-ok',
   JWT_SECRET: 'test-jwt-secret-must-be-at-least-16-chars',
@@ -84,7 +84,7 @@ describe('API smoke & security', () => {
     expect(badLogin.status).toBe(401)
 
     const goodLogin = await request(app).post('/api/v1/admin/login').send({
-      email: 'admin@9gmedias.cd',
+      email: 'admin@9gmedia.com',
       password: 'TestPassword9G!',
     })
     expect(goodLogin.status).toBe(200)

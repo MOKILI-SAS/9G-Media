@@ -6,6 +6,7 @@ import helmet from 'helmet'
 import morgan from 'morgan'
 import { ZodError } from 'zod'
 import type { Env } from './infra/env.js'
+import { parseAllowedOrigins } from './infra/env.js'
 import { HttpError } from './infra/errors.js'
 import type { Mailer } from './infra/mailer.js'
 import type { DataStore } from './infra/storeTypes.js'
@@ -51,14 +52,27 @@ function limiter(max: number) {
 export function createApp(store: DataStore, mailer: Mailer, env: Env) {
   const app = express()
   app.disable('x-powered-by')
+  app.set('trust proxy', 1)
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   )
+  const allowedOrigins = parseAllowedOrigins(env.FRONTEND_ORIGIN)
   app.use(
     cors({
-      origin: env.FRONTEND_ORIGIN,
+      origin(origin, callback) {
+        if (!origin) {
+          callback(null, true)
+          return
+        }
+        const normalized = origin.replace(/\/$/, '')
+        if (allowedOrigins.includes(normalized)) {
+          callback(null, true)
+          return
+        }
+        callback(null, false)
+      },
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Accept-Language', 'x-admin-key', 'x-client-id', 'Authorization'],
     }),

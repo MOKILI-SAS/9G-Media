@@ -1,5 +1,5 @@
 # /etc/systemd/system/nineg-api.service
-# Service Systemd pour l'API Backend 9G MEDIA (VPS Hostinger MOKILI H03)
+# Service Systemd pour l'API Backend 9G MÉDIA (VPS Hostinger MOKILI H03)
 
 [Unit]
 Description=9G MEDIA Node.js Express API
@@ -10,16 +10,19 @@ Type=simple
 User=www-data
 Group=www-data
 WorkingDirectory=/var/www/9g-media/backend
+Environment=NODE_ENV=production
 EnvironmentFile=/var/www/9g-media/backend/.env
 ExecStart=/usr/bin/node dist/index.js
 Restart=always
 RestartSec=5s
 
-# Sécurité du processus
+# Sécurité et isolation du processus
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
 PrivateTmp=true
+LogsDirectory=9g-media
+ReadWritePaths=/var/www/9g-media/backend/uploads /var/www/9g-media/backend/data
 
 # Logs
 StandardOutput=append:/var/log/9g-media/api-access.log

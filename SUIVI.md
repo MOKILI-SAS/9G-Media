@@ -128,3 +128,17 @@
 - **SEO & AI Search (`https://9gmedia.com`) :**
   - Mise à jour du domaine cible vers `https://9gmedia.com` dans `index.html`, `robots.txt`, `sitemap.xml`, `llms.txt` et `deploy/nginx-hostinger.conf`.
   - Génération dynamique du `/sitemap.xml` côté backend et hook `usePageSeo` pour les balises `canonical`, Open Graph et JSON-LD `NewsArticle` par page.
+
+## 2026-12-14 — SESSION 10 : Préparation Mise en Ligne Hostinger VPS + GoDaddy (`dash.9gmedia.com`, `admin@9gmedia.com`) & Contrôle Final MOKILI
+- **Sous-domaine Dashboard (`dash.9gmedia.com`) :**
+  - Routage adaptatif dans `frontend/src/app/router.tsx` : l'accès via `dash.9gmedia.com` sert directement `CmsDashboardPage` à la racine `/` avec balise `<meta name="robots" content="noindex, nofollow">` et liens vers `https://9gmedia.com/`.
+  - `frontend/.env.production` configuré avec `VITE_API_URL=` (requêtes `/api/v1` relatives proxifiées par Nginx sur le même domaine HTTPS).
+  - Support multi-origines dans `backend/src/infra/env.ts` & `backend/src/app.ts` (`FRONTEND_ORIGIN=https://9gmedia.com,https://www.9gmedia.com,https://dash.9gmedia.com`) + `app.set('trust proxy', 1)` pour rate-limiting derrière Nginx.
+- **Identifiant Admin CMS :**
+  - Remplacement de `admin@9gmedias.cd` par `admin@9gmedia.com` dans `env.ts`, `.env.example`, les tests backend et `CmsDashboardPage.tsx`.
+- **Configuration VPS Hostinger & GoDaddy :**
+  - `deploy/nginx-hostinger.conf` : redirection `www.9gmedia.com` -> `9gmedia.com`, vhosts séparés `9gmedia.com` et `dash.9gmedia.com` (`X-Robots-Tag: noindex, nofollow`, `client_max_body_size 10M`).
+  - `deploy/nineg-api.service` & `deploy/deploy-hostinger.sh` durcis (utilisateur non-root `www-data`, `LogsDirectory=9g-media`, health check).
+  - Rédaction du guide pas-à-pas `deploy/HOSTINGER-GODADDY-DEPLOY.md` (DNS GoDaddy + VPS Ubuntu + MySQL 8 + Certbot HTTPS).
+- **Contrôle Final Framework MOKILI :**
+  - Vérification de l'artefact construit `frontend/dist` (aucun `localhost:4000` ni `netlify.app`), protection `.gitignore` des `.env`, build TypeScript/Vite 0 erreur et tests `7/7` passants.

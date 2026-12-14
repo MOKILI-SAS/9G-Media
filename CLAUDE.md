@@ -7,7 +7,8 @@
 - **Configuration locale :** `.mokili/config`
 - **Profil MOKILI :** Media (Primary) + Vitrine + Web App (Secondary)
 - **Architecture MOKILI :** Niveau C (Frontend React + Backend API Node/Express + Persistance MySQL SQL direct `mysql2/promise` / Fallback fichier JSON)
-- **Hosting MOKILI :** H03 (VPS Hostinger unifié : Nginx pour le Frontend SPA + Backend API Node.js/Express + Base de données MySQL sur `https://9gmedia.com`)
+- **Hosting MOKILI :** H03 (VPS Hostinger unifié : Nginx pour `9gmedia.com` + `dash.9gmedia.com`, Backend API Node.js/Express sur port interne `4000`, MySQL 8 local)
+- **Identifiant Admin CMS :** `admin@9gmedia.com` (configuré via `ADMIN_EMAIL` / `ADMIN_PASSWORD` dans `backend/.env` hors Git)
 
 ---
 

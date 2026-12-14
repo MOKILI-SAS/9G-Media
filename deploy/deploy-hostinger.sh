@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # deploy/deploy-hostinger.sh
-# Script de déploiement automatisé pour 9G MÉDIA sur VPS Hostinger (MOKILI Standard V2.1)
+# Script de mise à jour et vérification post-déploiement sur VPS Hostinger (MOKILI H03)
 
-set -e
+set -euo pipefail
 
 PROJECT_DIR="/var/www/9g-media"
 BACKEND_DIR="${PROJECT_DIR}/backend"
@@ -14,26 +14,35 @@ echo "============================================="
 
 cd "${PROJECT_DIR}"
 
-echo "[1/5] Récupération du code source..."
-git pull origin master
+echo "[1/6] Récupération du code source validé..."
+git fetch origin master
+git checkout master
+git pull --ff-only origin master
 
-echo "[2/5] Installation des dépendances et compilation Backend..."
+echo "[2/6] Installation des dépendances et compilation Backend..."
 cd "${BACKEND_DIR}"
-npm ci --omit=dev
+npm ci
 npm run build
 
-echo "[3/5] Installation et compilation Frontend..."
+echo "[3/6] Installation des dépendances et compilation Frontend..."
 cd "${FRONTEND_DIR}"
 npm ci
 npm run build
 
-echo "[4/5] Préparation des répertoires d'upload..."
-mkdir -p "${BACKEND_DIR}/uploads"
+echo "[4/6] Préparation des répertoires d'exécution..."
+mkdir -p "${BACKEND_DIR}/uploads" "${BACKEND_DIR}/data"
+sudo chown -R www-data:www-data "${BACKEND_DIR}/uploads" "${BACKEND_DIR}/data"
 
-echo "[5/5] Redémarrage du service API et rechargement Nginx..."
+echo "[5/6] Redémarrage API Systemd et rechargement Nginx..."
 sudo systemctl restart nineg-api
-sudo nginx -t && sudo systemctl reload nginx
+sudo nginx -t
+sudo systemctl reload nginx
+
+echo "[6/6] Contrôle de santé (Health Check)..."
+sleep 2
+curl --fail --show-error --silent http://127.0.0.1:4000/api/v1/health
+echo ""
 
 echo "============================================="
-echo "== DEPLOIEMENT TERMINE (https://9gmedia.com) =="
+echo "== DEPLOIEMENT TERMINE : 9gmedia.com & dash.9gmedia.com =="
 echo "============================================="
