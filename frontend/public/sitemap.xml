@@ -1,62 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://nineg-media.netlify.app/</loc>
+    <loc>https://9gmedia.com/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/articles</loc>
+    <loc>https://9gmedia.com/articles</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/recapitulatif</loc>
+    <loc>https://9gmedia.com/emissions</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://9gmedia.com/recapitulatif</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/tasizomo</loc>
+    <loc>https://9gmedia.com/tasizomo</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/ntoki-ya-kongo</loc>
+    <loc>https://9gmedia.com/ntoki-ya-kongo</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/sujet-du-week-end</loc>
+    <loc>https://9gmedia.com/sujet-du-week-end</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/decouverte</loc>
+    <loc>https://9gmedia.com/decouverte</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/portrait</loc>
+    <loc>https://9gmedia.com/documentaire</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/plateau-des-jeunes</loc>
+    <loc>https://9gmedia.com/portrait</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/services</loc>
+    <loc>https://9gmedia.com/plateau-des-jeunes</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://9gmedia.com/services</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/mission</loc>
+    <loc>https://9gmedia.com/equipe</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://9gmedia.com/mission</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nineg-media.netlify.app/contact</loc>
+    <loc>https://9gmedia.com/contact</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

@@ -2,20 +2,36 @@ import React, { useState, useEffect } from 'react'
 import { queryClient } from '../app/providers'
 import { Link } from 'react-router-dom'
 import { type CatalogNews } from '../shared/lib/staticCatalog'
-import { loginAdmin, setAuthToken, adminCreateNews, adminUpdateNews, adminDeleteNews, adminFetchBookings, fetchNews } from '../shared/lib/api'
+import {
+  loginAdmin,
+  setAuthToken,
+  adminFetchNews,
+  adminCreateNews,
+  adminUpdateNews,
+  adminDeleteNews,
+  adminFetchBookings,
+  adminUpdateBookingStatus,
+  adminDeleteBooking,
+  adminFetchSubscribers,
+  adminImportSubscribersBatch,
+  adminDeleteSubscriber,
+  adminFetchCampaigns,
+  adminCreateCampaign,
+  adminCreateTeamMember,
+  adminUpdateTeamMember,
+  adminDeleteTeamMember,
+  fetchTeamMembers,
+  subscribeNewsletter,
+  fetchNews,
+  resolveMediaUrl,
+} from '../shared/lib/api'
 import { DEFAULT_TEAM, type TeamMember } from './EquipePage'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { MediaManagerModal } from '../features/cms/MediaManagerModal'
 import {
-  getSubscribers,
-  addSubscriber,
-  deleteSubscriber,
   exportSubscribersCSV,
   exportSubscribersJSON,
-  importSubscribersBatch,
   parseEmailsFromText,
-  getCampaigns,
-  sendNewsletterCampaign,
   type SubscriberItem,
   type NewsletterCampaign,
 } from '../shared/lib/community'
@@ -268,7 +284,8 @@ export function CmsDashboardPage() {
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRubric, setSelectedRubric] = useState<string>('all')
-  const [articles, setArticles] = useState<CatalogNews[]>([])
+  type CmsArticle = CatalogNews & { views?: number; clicks?: number }
+  const [articles, setArticles] = useState<CmsArticle[]>([])
 
   // Bookings / Services State
   interface BookingRow {
@@ -304,6 +321,7 @@ export function CmsDashboardPage() {
   const [imageUrl, setImageUrl] = useState('')
   const [coverTone, setCoverTone] = useState('teal')
   const [isPublished, setIsPublished] = useState(true)
+  const [isFeatured, setIsFeatured] = useState(false)
 
   // Team State
   const [teamList, setTeamList] = useState<TeamMember[]>(DEFAULT_TEAM)
@@ -334,68 +352,76 @@ export function CmsDashboardPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   const reloadBookings = async () => {
+    if (!isAdminAuth) return
     try {
       const data = await adminFetchBookings()
-      if (data && data.length > 0) {
-        setBookings(data)
-        return
-      }
+      setBookings(
+        data.map((b: any) => ({
+          ...b,
+          serviceTitle: b.serviceTitleFr || b.serviceTitle || 'Prestation 9G',
+        })),
+      )
     } catch {
-      // fallback to localStorage
-    }
-    try {
-      const raw = localStorage.getItem('9g-bookings')
-      if (raw) {
-        setBookings(JSON.parse(raw))
-      } else {
-        const defaults: BookingRow[] = [
-          {
-            reference: '9G-BK-2026-8841',
-            serviceSlug: 'couverture-mediatique',
-            serviceTitle: 'Couverture médiatique & Reportage terrain',
-            fullName: 'Kabasele Mukendi',
-            email: 'k***@entreprise.cd',
-            emailRaw: 'contact@kabasele-holding.cd',
-            country: 'RDC',
-            profile: 'entreprise',
-            status: 'confirmed',
-            createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-            phone: '+243 814 231 661',
-          },
-          {
-            reference: '9G-BK-2026-7729',
-            serviceSlug: 'plateau-tv',
-            serviceTitle: 'Location Plateau TV & Émission Sponsorisée',
-            fullName: 'Priscille Makiese',
-            email: 'p***@diaspora.org',
-            emailRaw: 'priscille.makiese@diaspora.org',
-            country: 'France / Belgique',
-            profile: 'diaspora',
-            status: 'pending',
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-            phone: '+33 6 12 34 56 78',
-          },
-        ]
-        setBookings(defaults)
-        localStorage.setItem('9g-bookings', JSON.stringify(defaults))
-      }
-    } catch {
-      // ignore
+      setBookings([])
     }
   }
 
-  const handleDeleteBooking = (ref: string) => {
-    if (window.confirm(`Supprimer la réservation ${ref} ?`)) {
-      const updated = bookings.filter((b) => b.reference !== ref)
-      setBookings(updated)
-      localStorage.setItem('9g-bookings', JSON.stringify(updated))
+  const handleUpdateBookingStatus = async (ref: string, status: 'new' | 'in_review' | 'contacted' | 'closed') => {
+    try {
+      await adminUpdateBookingStatus(ref, status)
+      await reloadBookings()
+      showToast('Statut de la demande mis à jour.')
+    } catch {
+      showToast('Erreur lors de la mise à jour du statut.')
+    }
+  }
+
+  const handleDeleteBooking = async (ref: string) => {
+    if (!window.confirm(`Supprimer définitivement la réservation ${ref} ?`)) return
+    try {
+      await adminDeleteBooking(ref)
+      await reloadBookings()
       showToast('Réservation supprimée.')
+    } catch {
+      showToast('Erreur lors de la suppression.')
     }
   }
 
   const reloadArticles = async () => {
+    try {
+      if (isAdminAuth) {
+        const rows = await adminFetchNews()
+        const mapped: CmsArticle[] = rows.map((n: any) => ({
+          id: n.id,
+          slug: n.slug,
+          rubric: n.rubric,
+          type: n.type,
+          format: n.format || 'article',
+          titleFr: n.titleFr,
+          titleEn: n.titleEn || n.titleFr,
+          excerptFr: n.excerptFr,
+          excerptEn: n.excerptEn || n.excerptFr,
+          bodyFr: n.bodyFr,
+          bodyEn: n.bodyEn || n.bodyFr,
+          authorFr: n.authorFr,
+          authorEn: n.authorEn || n.authorFr,
+          coverTone: n.coverTone || 'teal',
+          isFeatured: Boolean(n.isFeatured),
+          isPublished: Boolean(n.isPublished),
+          publishedAt: (n.publishedAt || n.createdAt || new Date().toISOString()).slice(0, 10),
+          youtubeUrl: n.youtubeUrl || undefined,
+          imageUrl: n.imageUrl || undefined,
+          views: Number(n.views ?? 0),
+          clicks: Number(n.clicks ?? 0),
+        }))
+        setArticles(mapped)
+        return
+      }
+    } catch {
+      // fallback to public endpoint if unauthenticated
+    }
     const newsDtos = await fetchNews()
-    const mapped: CatalogNews[] = newsDtos.map((n) => ({
+    const mapped: CmsArticle[] = newsDtos.map((n) => ({
       id: n.id,
       slug: n.slug,
       rubric: n.rubric,
@@ -412,40 +438,72 @@ export function CmsDashboardPage() {
       coverTone: n.coverTone,
       isFeatured: n.isFeatured,
       isPublished: true,
-      publishedAt: n.publishedAt || new Date().toISOString().slice(0, 10),
+      publishedAt: (n.publishedAt || new Date().toISOString()).slice(0, 10),
       youtubeUrl: n.youtubeUrl,
       imageUrl: n.imageUrl,
+      views: Number(n.views ?? 0),
+      clicks: Number(n.clicks ?? 0),
     }))
     setArticles(mapped)
   }
 
-  const reloadTeam = () => {
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const raw = localStorage.getItem('9g_custom_team_members')
-        if (raw) {
-          const parsed: TeamMember[] = JSON.parse(raw)
-          if (parsed && parsed.length > 0) {
-            setTeamList(parsed)
-            return
-          }
-        }
-      } catch {}
+  const reloadTeam = async () => {
+    try {
+      const rows = await fetchTeamMembers()
+      if (rows.length > 0) {
+        setTeamList(
+          rows.map((m) => ({
+            id: m.id,
+            name: m.name,
+            role: m.role,
+            photoUrl: m.photoUrl,
+            bio: m.bio || undefined,
+          })),
+        )
+        return
+      }
+    } catch {
+      // ignore
     }
     setTeamList(DEFAULT_TEAM)
   }
 
-  const reloadSubscribers = () => {
-    setSubscribers(getSubscribers())
-    setCampaigns(getCampaigns())
+  const reloadSubscribers = async () => {
+    if (!isAdminAuth) return
+    try {
+      const [subs, camps] = await Promise.all([adminFetchSubscribers(), adminFetchCampaigns()])
+      setSubscribers(
+        subs.map((s) => ({
+          id: s.id,
+          email: s.email,
+          subscribedAt: s.createdAt || s.consentAt || new Date().toISOString(),
+          source: s.source,
+          status: 'active',
+        })),
+      )
+      setCampaigns(
+        camps.map((camp) => ({
+          id: camp.id,
+          subject: camp.subject,
+          previewText: camp.previewText || '',
+          template: camp.template,
+          body: camp.body,
+          sentAt: camp.sentAt,
+          recipientsCount: camp.recipientsCount,
+        })),
+      )
+    } catch {
+      // ignore
+    }
   }
 
   useEffect(() => {
-    reloadArticles()
-    reloadTeam()
-    reloadSubscribers()
-    reloadBookings()
-  }, [])
+    if (!isAdminAuth) return
+    void reloadArticles()
+    void reloadTeam()
+    void reloadSubscribers()
+    void reloadBookings()
+  }, [isAdminAuth])
 
   const showToast = (msg: string) => {
     setToastMessage(msg)
@@ -477,6 +535,7 @@ export function CmsDashboardPage() {
     setImageUrl('')
     setCoverTone('teal')
     setIsPublished(true)
+    setIsFeatured(false)
     setActiveTab('editor')
   }
 
@@ -492,6 +551,7 @@ export function CmsDashboardPage() {
     setImageUrl('')
     setCoverTone('teal')
     setIsPublished(true)
+    setIsFeatured(false)
     setActiveTab('editor')
   }
 
@@ -509,6 +569,7 @@ export function CmsDashboardPage() {
     setImageUrl(art.imageUrl || '')
     setCoverTone(art.coverTone || 'teal')
     setIsPublished(art.isPublished)
+    setIsFeatured(Boolean(art.isFeatured))
     setActiveTab('editor')
   }
 
@@ -572,7 +633,7 @@ export function CmsDashboardPage() {
       authorFr: author,
       authorEn: author,
       coverTone,
-      isFeatured: false,
+      isFeatured,
       isPublished,
       publishedAt: isPublished ? new Date().toISOString() : null,
       youtubeUrl: youtubeUrl.trim() || undefined,
@@ -627,74 +688,72 @@ export function CmsDashboardPage() {
     setMemberBio(m.bio || '')
   }
 
-  const handleSaveMember = (e: React.FormEvent) => {
+  const handleSaveMember = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!memberName.trim() || !memberRole.trim()) {
       showToast('Le nom et le rôle sont obligatoires.')
       return
     }
-
-    const customKey = '9g_custom_team_members'
-    let current: TeamMember[] = [...teamList]
-
-    if (editingMemberId) {
-      current = current.map((m) =>
-        m.id === editingMemberId
-          ? {
-              ...m,
-              name: memberName.trim(),
-              role: memberRole.trim(),
-              photoUrl: memberPhotoUrl.trim() || '/equipe/dede-tshibangu.jpeg',
-              bio: memberBio.trim(),
-            }
-          : m,
-      )
-    } else {
-      const newMember: TeamMember = {
-        id: `team-${Date.now()}`,
-        name: memberName.trim(),
-        role: memberRole.trim(),
-        photoUrl: memberPhotoUrl.trim() || '/equipe/dede-tshibangu.jpeg',
-        bio: memberBio.trim(),
-      }
-      current.push(newMember)
+    const payload = {
+      name: memberName.trim(),
+      role: memberRole.trim(),
+      photoUrl: memberPhotoUrl.trim() || '/equipe/dede-tshibangu.jpeg',
+      bio: memberBio.trim() || undefined,
     }
-
-    localStorage.setItem(customKey, JSON.stringify(current))
-    setTeamList(current)
-    showToast(editingMemberId ? 'Membre mis à jour !' : 'Nouveau membre ajouté à l’équipe !')
-    handleOpenNewMember()
+    try {
+      if (editingMemberId) {
+        await adminUpdateTeamMember(editingMemberId, payload)
+        showToast('Membre mis à jour en base de données.')
+      } else {
+        await adminCreateTeamMember(payload)
+        showToast('Nouveau membre enregistré en base de données.')
+      }
+      await reloadTeam()
+      await queryClient.invalidateQueries({ queryKey: ['team'] })
+      handleOpenNewMember()
+    } catch {
+      showToast('Erreur lors de la sauvegarde du membre.')
+    }
   }
 
-  const handleDeleteMember = (id: string) => {
+  const handleDeleteMember = async (id: string) => {
     if (!window.confirm('Voulez-vous supprimer ce membre de l’équipe ?')) return
-    const customKey = '9g_custom_team_members'
-    const updated = teamList.filter((m) => m.id !== id)
-    localStorage.setItem(customKey, JSON.stringify(updated))
-    setTeamList(updated)
-    showToast('Membre supprimé.')
+    try {
+      await adminDeleteTeamMember(id)
+      await reloadTeam()
+      await queryClient.invalidateQueries({ queryKey: ['team'] })
+      showToast('Membre supprimé.')
+    } catch {
+      showToast('Erreur lors de la suppression.')
+    }
   }
 
   // SUBSCRIBERS & NEWSLETTER HANDLERS
-  const handleAddSubscriberSubmit = (e: React.FormEvent) => {
+  const handleAddSubscriberSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newSubEmail.trim()) return
-    const res = addSubscriber(newSubEmail, newSubSource)
-    showToast(res.message)
-    if (res.success) {
+    try {
+      const res = await subscribeNewsletter(newSubEmail.trim(), true, newSubSource)
+      showToast(res.created ? 'Abonné ajouté en base.' : 'Cet e-mail est déjà inscrit.')
       setNewSubEmail('')
-      reloadSubscribers()
+      await reloadSubscribers()
+    } catch {
+      showToast('Adresse e-mail invalide ou erreur serveur.')
     }
   }
 
-  const handleDeleteSubscriberClick = (id: string) => {
+  const handleDeleteSubscriberClick = async (id: string) => {
     if (!window.confirm('Supprimer cet e-mail de la base de données abonnés ?')) return
-    deleteSubscriber(id)
-    reloadSubscribers()
-    showToast('Abonné retiré.')
+    try {
+      await adminDeleteSubscriber(id)
+      await reloadSubscribers()
+      showToast('Abonné retiré.')
+    } catch {
+      showToast('Erreur lors de la suppression.')
+    }
   }
 
-  const handleSendNewsletterSubmit = (e: React.FormEvent) => {
+  const handleSendNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!nlSubject.trim() || !nlBody.trim()) {
       showToast('Veuillez renseigner un objet et un texte de newsletter.')
@@ -702,20 +761,23 @@ export function CmsDashboardPage() {
     }
 
     setIsSendingNl(true)
-    setTimeout(() => {
-      sendNewsletterCampaign({
+    try {
+      const camp = await adminCreateCampaign({
         subject: nlSubject.trim(),
         previewText: nlPreview.trim() || nlSubject.trim(),
         template: nlTemplate,
         body: nlBody.trim(),
       })
-      setIsSendingNl(false)
       setNlSubject('')
       setNlPreview('')
       setNlBody('')
-      reloadSubscribers()
-      showToast(`Newsletter diffusée avec succès à ${subscribers.length} abonnés.`)
-    }, 1200)
+      await reloadSubscribers()
+      showToast(`Campagne enregistrée pour ${camp.recipientsCount} abonnés.`)
+    } catch {
+      showToast('Erreur lors de la création de la campagne.')
+    } finally {
+      setIsSendingNl(false)
+    }
   }
 
   // Filtered lists: Strict separation between Articles (written), Emissions (videos), and Services
@@ -750,12 +812,12 @@ export function CmsDashboardPage() {
     s.email.toLowerCase().includes(subSearch.toLowerCase()) || s.source.toLowerCase().includes(subSearch.toLowerCase()),
   )
 
-  const analyticsData = articles.map((art, i) => ({
+  const analyticsData = articles.map((art) => ({
     id: art.id,
     title: art.titleFr,
     rubric: art.rubric,
-    views: 1240 - i * 85 > 100 ? 1240 - i * 85 : 120,
-    clicks: 410 - i * 32 > 40 ? 410 - i * 32 : 35,
+    views: Number(art.views ?? 0),
+    clicks: Number(art.clicks ?? 0),
     publishedAt: art.publishedAt,
   }))
 
@@ -1147,7 +1209,7 @@ export function CmsDashboardPage() {
                     <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
                       {art.imageUrl ? (
                         <img
-                          src={art.imageUrl}
+                          src={resolveMediaUrl(art.imageUrl)}
                           alt={art.titleFr}
                           className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                         />
@@ -1239,7 +1301,7 @@ export function CmsDashboardPage() {
                             <div className="flex items-center gap-3">
                               {art.imageUrl ? (
                                 <img
-                                  src={art.imageUrl}
+                                  src={resolveMediaUrl(art.imageUrl)}
                                   alt=""
                                   className="h-10 w-16 object-cover rounded-lg border border-slate-800 shrink-0"
                                 />
@@ -1356,7 +1418,7 @@ export function CmsDashboardPage() {
                     <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
                       {art.imageUrl ? (
                         <img
-                          src={art.imageUrl}
+                          src={resolveMediaUrl(art.imageUrl)}
                           alt={art.titleFr}
                           className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                         />
@@ -1483,13 +1545,13 @@ export function CmsDashboardPage() {
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                 <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">En Attente</span>
                 <span className="font-display font-black text-2xl text-amber-400 mt-1 block">
-                  {bookings.filter((b) => b.status === 'pending').length}
+                  {bookings.filter((b) => b.status === 'new' || b.status === 'in_review').length}
                 </span>
               </div>
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Confirmées</span>
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">Traitées</span>
                 <span className="font-display font-black text-2xl text-teal mt-1 block">
-                  {bookings.filter((b) => b.status === 'confirmed').length}
+                  {bookings.filter((b) => b.status === 'contacted' || b.status === 'closed').length}
                 </span>
               </div>
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
@@ -1509,8 +1571,10 @@ export function CmsDashboardPage() {
                     className="select select-xs select-bordered bg-slate-950 text-white border-slate-700 rounded-lg text-xs"
                   >
                     <option value="all">Tous les statuts & profils</option>
-                    <option value="pending">En attente</option>
-                    <option value="confirmed">Confirmées</option>
+                    <option value="new">Nouvelles</option>
+                    <option value="in_review">En cours</option>
+                    <option value="contacted">Contactées</option>
+                    <option value="closed">Clôturées</option>
                     <option value="entreprise">Entreprises</option>
                     <option value="diaspora">Diaspora</option>
                   </select>
@@ -1565,19 +1629,21 @@ export function CmsDashboardPage() {
                               <p className="text-[11px] text-slate-400">{b.country}</p>
                             </td>
                             <td className="py-3 px-4">
-                              <span
-                                className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                                  b.status === 'confirmed'
-                                    ? 'bg-teal/20 text-teal'
-                                    : 'bg-amber-500/20 text-amber-300'
-                                }`}
+                              <select
+                                value={b.status}
+                                onChange={(e) =>
+                                  void handleUpdateBookingStatus(
+                                    b.reference,
+                                    e.target.value as 'new' | 'in_review' | 'contacted' | 'closed',
+                                  )
+                                }
+                                className="select select-xs bg-slate-950 border-slate-700 text-slate-200 text-[11px] rounded-lg"
                               >
-                                {b.status === 'confirmed' ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Confirmé</span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-amber-400"><span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>En attente</span>
-                          )}
-                              </span>
+                                <option value="new">Nouveau</option>
+                                <option value="in_review">En analyse</option>
+                                <option value="contacted">Contacté</option>
+                                <option value="closed">Clôturé</option>
+                              </select>
                             </td>
                             <td className="py-3 px-4 text-right">
                               <div className="flex items-center justify-end gap-1.5">
@@ -1719,6 +1785,27 @@ export function CmsDashboardPage() {
                   </div>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-6 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-xs">
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-slate-200 font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={isFeatured}
+                      onChange={(e) => setIsFeatured(e.target.checked)}
+                      className="checkbox checkbox-xs checkbox-accent"
+                    />
+                    <span>Mettre à la une (Hero d'accueil)</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={isPublished}
+                      onChange={(e) => setIsPublished(e.target.checked)}
+                      className="checkbox checkbox-xs checkbox-accent"
+                    />
+                    <span>Publié sur le site public</span>
+                  </label>
+                </div>
+
                 {/* COVER IMAGE: CLICKABLE TO OPEN MEDIA MANAGER */}
                 <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                   <div className="flex items-center justify-between mb-2">
@@ -1740,7 +1827,7 @@ export function CmsDashboardPage() {
                       className="group relative cursor-pointer rounded-xl border border-teal/40 bg-slate-950 p-3 flex items-center gap-4 hover:border-teal transition hover:shadow-lg hover:shadow-teal/10"
                     >
                       <img
-                        src={imageUrl}
+                        src={resolveMediaUrl(imageUrl)}
                         alt="Couverture"
                         className="h-20 w-32 object-cover rounded-lg border border-white/10 shrink-0 bg-slate-900 group-hover:scale-105 transition duration-300"
                       />
@@ -1884,7 +1971,7 @@ export function CmsDashboardPage() {
                       onClick={() => insertFormatting('youtube')}
                       className="btn btn-xs bg-slate-900 text-red-400 border-slate-700 hover:bg-slate-800"
                     >
-                      ▶️ Vidéo
+                      Vidéo YouTube
                     </button>
                   </div>
 
@@ -1922,7 +2009,7 @@ export function CmsDashboardPage() {
                       </div>
                     ) : imageUrl ? (
                       <div className="rounded-xl overflow-hidden aspect-video border border-white/10 shadow-lg">
-                        <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+                        <img src={resolveMediaUrl(imageUrl)} alt="" className="h-full w-full object-cover" />
                       </div>
                     ) : null}
 
@@ -1987,7 +2074,7 @@ export function CmsDashboardPage() {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={m.photoUrl}
+                          src={resolveMediaUrl(m.photoUrl)}
                           alt={m.name}
                           className="h-12 w-12 rounded-xl object-cover border border-white/10 shrink-0 bg-slate-950"
                         />
@@ -2086,7 +2173,7 @@ export function CmsDashboardPage() {
                     className="cursor-pointer rounded-xl border border-slate-700 hover:border-teal bg-slate-950 p-2.5 flex items-center gap-3 transition"
                   >
                     <img
-                      src={memberPhotoUrl || '/equipe/dede-tshibangu.jpeg'}
+                      src={resolveMediaUrl(memberPhotoUrl) || '/equipe/dede-tshibangu.jpeg'}
                       alt=""
                       className="h-10 w-10 rounded-lg object-cover border border-white/10 shrink-0"
                     />
@@ -2157,13 +2244,13 @@ export function CmsDashboardPage() {
                 </span>
                 <div className="flex gap-2 mt-2">
                   <button
-                    onClick={exportSubscribersCSV}
+                    onClick={() => exportSubscribersCSV(subscribers)}
                     className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg font-bold"
                   >
                     <span className="flex items-center gap-1.5"><IconDownload className="w-3.5 h-3.5" /> Export CSV</span>
                   </button>
                   <button
-                    onClick={exportSubscribersJSON}
+                    onClick={() => exportSubscribersJSON(subscribers)}
                     className="btn btn-xs bg-slate-800 hover:bg-teal hover:text-ink text-white border-none rounded-lg font-bold"
                   >
                     <span className="flex items-center gap-1.5"><IconDownload className="w-3.5 h-3.5" /> Export JSON</span>
@@ -2394,14 +2481,18 @@ export function CmsDashboardPage() {
                         <button
                           type="button"
                           disabled={detectedEmails.length === 0}
-                          onClick={() => {
+                          onClick={async () => {
                             if (detectedEmails.length === 0) return
-                            const res = importSubscribersBatch(detectedEmails, 'Import Fichier CMS')
-                            showToast(`${res.addedCount} abonnés ajoutés (${res.duplicateCount} doublons ignorés).`)
-                            reloadSubscribers()
-                            setIsImportModalOpen(false)
-                            setImportRawText('')
-                            setDetectedEmails([])
+                            try {
+                              const res = await adminImportSubscribersBatch(detectedEmails, 'Import Fichier CMS')
+                              showToast(`${res.addedCount} abonnés ajoutés en base (${res.duplicateCount} doublons ignorés).`)
+                              await reloadSubscribers()
+                              setIsImportModalOpen(false)
+                              setImportRawText('')
+                              setDetectedEmails([])
+                            } catch {
+                              showToast("Erreur lors de l'importation vers la base de données.")
+                            }
                           }}
                           className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 disabled:opacity-50 rounded-xl px-5"
                         >
@@ -2451,7 +2542,7 @@ export function CmsDashboardPage() {
                 <span className="font-display font-black text-3xl text-teal mt-1 block">
                   {totalViews.toLocaleString()}
                 </span>
-                <span className="text-xs text-teal mt-1 block font-semibold">+18.4% ce mois-ci</span>
+                <span className="text-xs text-slate-400 mt-1 block">Mesuré en base sur les lectures réelles</span>
               </div>
 
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">

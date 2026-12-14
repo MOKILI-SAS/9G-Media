@@ -1,22 +1,52 @@
-# Robots.txt pour 9G MÉDIA — Média Panafricain (MOKILI Framework)
+# Robots.txt pour 9G MÉDIA — Média Panafricain (https://9gmedia.com)
 User-agent: *
 Allow: /
 Allow: /articles
+Allow: /emissions
 Allow: /recapitulatif
 Allow: /tasizomo
 Allow: /ntoki-ya-kongo
 Allow: /sujet-du-week-end
 Allow: /decouverte
+Allow: /documentaire
 Allow: /portrait
 Allow: /plateau-des-jeunes
 Allow: /services
+Allow: /equipe
 Allow: /mission
 Allow: /contact
-Allow: /lire/*
+Allow: /lire/
 
-# Protection des espaces d'administration (hors indexation)
+# Crawlers IA & Moteurs de recherche génératifs
+User-agent: OAI-SearchBot
+Allow: /
 Disallow: /cms
 Disallow: /admin
 
-# Sitemaps
-Sitemap: https://nineg-media.netlify.app/sitemap.xml
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /cms
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /cms
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /cms
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /cms
+Disallow: /admin
+
+# Protection des espaces d'administration (hors indexation)
+User-agent: *
+Disallow: /cms
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://9gmedia.com/sitemap.xml

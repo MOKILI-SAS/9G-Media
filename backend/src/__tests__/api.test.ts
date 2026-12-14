@@ -1,16 +1,19 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../app.js'
+import type { Env } from '../infra/env.js'
 import { JsonStore } from '../infra/jsonStore.js'
 import { consoleMailer } from '../infra/mailer.js'
-import type { Env } from '../infra/env.js'
 
 const env: Env = {
   NODE_ENV: 'test',
   PORT: 4000,
   DB_DRIVER: 'file',
   FRONTEND_ORIGIN: 'http://localhost:5173',
+  ADMIN_EMAIL: 'admin@9gmedias.cd',
+  ADMIN_PASSWORD: 'TestPassword9G!',
   ADMIN_API_KEY: 'test-admin-key-ok',
+  JWT_SECRET: 'test-jwt-secret-must-be-at-least-16-chars',
   CONTACT_INBOX: 'contact@9gmedias.cd',
 }
 
@@ -20,7 +23,7 @@ function testApp() {
   return createApp(store, consoleMailer, env)
 }
 
-describe('API smoke', () => {
+describe('API smoke & security', () => {
   it('health returns ok', async () => {
     const res = await request(testApp()).get('/api/v1/health')
     expect(res.status).toBe(200)
@@ -42,7 +45,7 @@ describe('API smoke', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR')
   })
 
-  it('creates a booking, filters rubric, hides unpublished news', async () => {
+  it('creates a booking, filters rubric, hides unpublished news, and exposes media fields', async () => {
     const app = testApp()
     const created = await request(app)
       .post('/api/v1/bookings')
@@ -60,7 +63,8 @@ describe('API smoke', () => {
 
     const news = await request(app).get('/api/v1/news')
     expect(news.status).toBe(200)
-    const slugs = (news.body.data as Array<{ slug: string }>).map((n) => n.slug)
+    const rows = news.body.data as Array<{ slug: string; youtubeUrl?: string }>
+    const slugs = rows.map((n) => n.slug)
     expect(slugs).not.toContain('brouillon-interne-non-publie')
     expect(slugs).toContain('grille-9g-kasavubu')
 
@@ -69,6 +73,74 @@ describe('API smoke', () => {
     const recapSlugs = (recap.body.data as Array<{ rubric: string }>).map((n) => n.rubric)
     expect(recapSlugs.every((r) => r === 'recap-semaine')).toBe(true)
     expect(recapSlugs.length).toBeGreaterThan(0)
+  })
+
+  it('enforces admin login strictly from env and persists CMS CRUD + reader comments/likes', async () => {
+    const app = testApp()
+    const badLogin = await request(app).post('/api/v1/admin/login').send({
+      email: 'random@example.com',
+      password: 'admin123',
+    })
+    expect(badLogin.status).toBe(401)
+
+    const goodLogin = await request(app).post('/api/v1/admin/login').send({
+      email: 'admin@9gmedias.cd',
+      password: 'TestPassword9G!',
+    })
+    expect(goodLogin.status).toBe(200)
+    const adminToken = goodLogin.body.data.token as string
+    expect(adminToken).toBeTruthy()
+
+    const uniqueSlug = `test-article-${Date.now()}`
+    const createdNews = await request(app)
+      .post('/api/v1/admin/news')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        slug: uniqueSlug,
+        rubric: 'emissions',
+        titleFr: 'Test Émission 9G',
+        excerptFr: 'Extrait test',
+        bodyFr: 'Contenu complet de test pour vérification API.',
+        youtubeUrl: 'https://www.youtube.com/watch?v=0l2M_k38L5Y',
+        imageUrl: '/hero/hero-1.jpg',
+        isFeatured: true,
+        isPublished: true,
+      })
+    expect(createdNews.status).toBe(201)
+
+    const publicItem = await request(app).get(`/api/v1/news/${uniqueSlug}`)
+    expect(publicItem.status).toBe(200)
+    expect(publicItem.body.data.youtubeUrl).toBe('https://www.youtube.com/watch?v=0l2M_k38L5Y')
+    expect(publicItem.body.data.imageUrl).toBe('/hero/hero-1.jpg')
+
+    await request(app).post(`/api/v1/news/${uniqueSlug}/view`)
+    const viewedItem = await request(app).get(`/api/v1/news/${uniqueSlug}`)
+    expect(viewedItem.body.data.views).toBeGreaterThanOrEqual(1)
+
+    const reg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Lecteur Test',
+        email: `lecteur.${Date.now()}@example.com`,
+        password: 'password123',
+      })
+    expect(reg.status).toBe(201)
+    const userToken = reg.body.data.token as string
+
+    const commentRes = await request(app)
+      .post(`/api/v1/news/${uniqueSlug}/comments`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ content: 'Très belle initiative depuis Kinshasa !' })
+    expect(commentRes.status).toBe(201)
+
+    const sitemap = await request(app).get('/sitemap.xml')
+    expect(sitemap.status).toBe(200)
+    expect(sitemap.text).toContain(`https://9gmedia.com/lire/${uniqueSlug}`)
+
+    // Clean up test article so runtime.json stays tidy
+    await request(app)
+      .delete(`/api/v1/admin/news/${createdNews.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
   })
 
   it('newsletter requires consent', async () => {

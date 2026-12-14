@@ -7,6 +7,7 @@ import { ArtistsSection } from '../features/news/ArtistsSection'
 import { FeaturedNews } from '../features/news/FeaturedNews'
 import { ArticleCard } from '../features/news/ArticleCard'
 import { fetchNews } from '../shared/lib/api'
+import { usePageSeo } from '../shared/lib/seo'
 import { Container, ErrorState, Section, Spinner } from '../shared/ui/Section'
 
 const ARTIST_RUBRICS = new Set(['plateau-jeunes'])
@@ -24,11 +25,27 @@ export function HomePage() {
   const isEn = i18n.language.startsWith('en')
   const [selectedTab, setSelectedTab] = useState<string>('all')
 
+  usePageSeo({
+    title: t('meta.title'),
+    description: t('meta.description'),
+    path: '/',
+  })
+
   const news = useQuery({ queryKey: ['news', i18n.language], queryFn: () => fetchNews() })
   const all = news.data ?? []
 
-  const featured = all.find((n) => n.isFeatured) ?? all[0]
-  const infoPool = all.filter((n) => n.slug !== featured?.slug && !ARTIST_RUBRICS.has(n.rubric))
+  // Hero shows featured articles; Section 2 shows recent articles chronologically
+  const heroFeatured = all.filter((n) => n.isFeatured)
+  const recentSorted = useMemo(
+    () =>
+      all
+        .filter((n) => !ARTIST_RUBRICS.has(n.rubric))
+        .slice()
+        .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')),
+    [all],
+  )
+  const recentLead = recentSorted[0]
+  const recentRest = recentSorted.slice(1)
   const artistItems = all.filter((n) => ARTIST_RUBRICS.has(n.rubric))
 
   const filteredFeed = useMemo(() => {
@@ -50,7 +67,7 @@ export function HomePage() {
 
   return (
     <>
-      <Hero />
+      <Hero articles={heroFeatured.length > 0 ? heroFeatured : all.slice(0, 5)} />
 
       {news.isLoading ? (
         <Section>
@@ -68,18 +85,13 @@ export function HomePage() {
         </Section>
       ) : null}
 
-      {/* 1. Grand Format & Actualités à la Une */}
-      {featured ? (
-        <FeaturedNews
-          featured={featured}
-          rest={infoPool}
-        />
-      ) : null}
+      {/* Section 2 : Articles récents */}
+      {recentLead ? <FeaturedNews featured={recentLead} rest={recentRest} /> : null}
 
-      {/* 2. Plateau des Jeunes & Voix Émergentes */}
+      {/* Section 3 : Plateau des Jeunes & Voix Émergentes */}
       <ArtistsSection items={artistItems} />
 
-      {/* 3. Le Grand Fil Editorial Panafricain */}
+      {/* Section 4 : Le Fil de l’Information & Grands Formats */}
       <Section className="bg-base-100 border-t border-base-300">
         <Container>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-base-300">
@@ -97,7 +109,6 @@ export function HomePage() {
               </p>
             </div>
 
-            {/* Category Filter Tabs */}
             <div className="flex flex-wrap gap-2">
               {FILTER_TABS.map((tab) => (
                 <button
@@ -116,14 +127,9 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Articles Grid */}
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredFeed.map((item) => (
-              <ArticleCard
-                key={item.id}
-                item={item}
-                variant="grid"
-              />
+              <ArticleCard key={item.id} item={item} variant="grid" />
             ))}
           </div>
 
@@ -132,7 +138,7 @@ export function HomePage() {
               to="/articles"
               className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-8 text-sm font-bold text-white hover:bg-teal hover:text-ink transition shadow-lg"
             >
-              {isEn ? 'Explorer tous les articles publiés →' : 'Explorer tous les articles publiés →'}
+              {isEn ? 'Explore all published articles →' : 'Explorer tous les articles publiés →'}
             </Link>
           </div>
         </Container>

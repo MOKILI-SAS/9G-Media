@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deploy/deploy-hostinger.sh
-# Script de déploiement automatisé pour 9G MEDIA sur VPS Hostinger (MOKILI Standard V2.1)
+# Script de déploiement automatisé pour 9G MÉDIA sur VPS Hostinger (MOKILI Standard V2.1)
 
 set -e
 
@@ -14,31 +14,26 @@ echo "============================================="
 
 cd "${PROJECT_DIR}"
 
-echo "[1/6] Récupération du code source..."
+echo "[1/5] Récupération du code source..."
 git pull origin master
 
-echo "[2/6] Installation des dépendances Backend..."
+echo "[2/5] Installation des dépendances et compilation Backend..."
 cd "${BACKEND_DIR}"
 npm ci --omit=dev
-
-echo "[3/6] Génération et migration de base de données..."
-npx prisma generate
-if [ "$DB_DRIVER" = "mysql" ]; then
-  npx prisma migrate deploy
-fi
-
-echo "[4/6] Compilation du Backend..."
 npm run build
 
-echo "[5/6] Installation et compilation du Frontend..."
+echo "[3/5] Installation et compilation Frontend..."
 cd "${FRONTEND_DIR}"
 npm ci
 npm run build
 
-echo "[6/6] Redémarrage du service API et rechargement Nginx..."
+echo "[4/5] Préparation des répertoires d'upload..."
+mkdir -p "${BACKEND_DIR}/uploads"
+
+echo "[5/5] Redémarrage du service API et rechargement Nginx..."
 sudo systemctl restart nineg-api
 sudo nginx -t && sudo systemctl reload nginx
 
 echo "============================================="
-echo "== DEPLOIEMENT TERMINE AVEC SUCCES =="
+echo "== DEPLOIEMENT TERMINE (https://9gmedia.com) =="
 echo "============================================="

@@ -1,0 +1,138 @@
+-- Schema SQL MySQL 8.0 (Requêtes SQL directes - MOKILI Standard)
+-- Base : ninegmedia (utf8mb4_unicode_ci)
+
+CREATE TABLE IF NOT EXISTS Service (
+  id VARCHAR(64) PRIMARY KEY,
+  slug VARCHAR(191) NOT NULL UNIQUE,
+  category VARCHAR(80) NOT NULL,
+  titleFr VARCHAR(255) NOT NULL,
+  titleEn VARCHAR(255) NOT NULL,
+  summaryFr VARCHAR(280) NOT NULL,
+  summaryEn VARCHAR(280) NOT NULL,
+  descriptionFr TEXT NOT NULL,
+  descriptionEn TEXT NOT NULL,
+  audienceFr TEXT NOT NULL,
+  audienceEn TEXT NOT NULL,
+  outcomesFr TEXT NOT NULL,
+  outcomesEn TEXT NOT NULL,
+  isActive TINYINT(1) NOT NULL DEFAULT 1,
+  ctaLabelFr VARCHAR(120) NOT NULL,
+  ctaLabelEn VARCHAR(120) NOT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS News (
+  id VARCHAR(64) PRIMARY KEY,
+  slug VARCHAR(191) NOT NULL UNIQUE,
+  rubric VARCHAR(80) NOT NULL,
+  type ENUM('story', 'breaking') NOT NULL DEFAULT 'story',
+  format VARCHAR(40) NOT NULL DEFAULT 'article',
+  titleFr VARCHAR(255) NOT NULL,
+  titleEn VARCHAR(255) NOT NULL,
+  excerptFr VARCHAR(320) NOT NULL,
+  excerptEn VARCHAR(320) NOT NULL,
+  bodyFr MEDIUMTEXT NOT NULL,
+  bodyEn MEDIUMTEXT NOT NULL,
+  authorFr VARCHAR(120) NOT NULL,
+  authorEn VARCHAR(120) NOT NULL,
+  coverTone VARCHAR(40) NOT NULL DEFAULT 'teal',
+  isFeatured TINYINT(1) NOT NULL DEFAULT 0,
+  isPublished TINYINT(1) NOT NULL DEFAULT 0,
+  publishedAt DATETIME(3) NULL,
+  youtubeUrl VARCHAR(512) NULL,
+  imageUrl TEXT NULL,
+  views INT NOT NULL DEFAULT 0,
+  clicks INT NOT NULL DEFAULT 0,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  INDEX idx_news_rubric_pub (rubric, publishedAt),
+  INDEX idx_news_type_pub (type, publishedAt),
+  INDEX idx_news_feat_pub (isFeatured, isPublished)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Booking (
+  id VARCHAR(64) PRIMARY KEY,
+  reference VARCHAR(64) NOT NULL UNIQUE,
+  serviceId VARCHAR(64) NOT NULL,
+  fullName VARCHAR(120) NOT NULL,
+  email VARCHAR(180) NOT NULL,
+  phone VARCHAR(40) NULL,
+  country VARCHAR(80) NOT NULL,
+  profile ENUM('diaspora', 'entreprise', 'institution', 'createur', 'partenaire', 'media') NOT NULL,
+  sector VARCHAR(80) NULL,
+  message TEXT NOT NULL,
+  status ENUM('new', 'in_review', 'contacted', 'closed') NOT NULL DEFAULT 'new',
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_booking_status (status, createdAt),
+  INDEX idx_booking_email_svc (email, serviceId),
+  CONSTRAINT fk_booking_service FOREIGN KEY (serviceId) REFERENCES Service(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Subscriber (
+  id VARCHAR(64) PRIMARY KEY,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  consentAt DATETIME(3) NOT NULL,
+  source VARCHAR(64) NOT NULL DEFAULT 'footer',
+  isActive TINYINT(1) NOT NULL DEFAULT 1,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ContactMessage (
+  id VARCHAR(64) PRIMARY KEY,
+  fullName VARCHAR(120) NOT NULL,
+  email VARCHAR(180) NOT NULL,
+  subject VARCHAR(160) NOT NULL,
+  message TEXT NOT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS User (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  passwordHash VARCHAR(255) NOT NULL,
+  avatar VARCHAR(512) NOT NULL,
+  role VARCHAR(32) NOT NULL DEFAULT 'reader',
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS Comment (
+  id VARCHAR(64) PRIMARY KEY,
+  articleSlug VARCHAR(191) NOT NULL,
+  userId VARCHAR(64) NULL,
+  authorName VARCHAR(120) NOT NULL,
+  authorEmail VARCHAR(191) NOT NULL,
+  authorAvatar VARCHAR(512) NOT NULL,
+  content TEXT NOT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_comment_article (articleSlug, createdAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ArticleLike (
+  articleSlug VARCHAR(191) NOT NULL,
+  clientKey VARCHAR(128) NOT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (articleSlug, clientKey)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS TeamMember (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  role VARCHAR(255) NOT NULL,
+  photoUrl VARCHAR(512) NOT NULL,
+  bio TEXT NULL,
+  sortOrder INT NOT NULL DEFAULT 0,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS NewsletterCampaign (
+  id VARCHAR(64) PRIMARY KEY,
+  subject VARCHAR(255) NOT NULL,
+  previewText VARCHAR(320) NULL,
+  template VARCHAR(80) NOT NULL,
+  body MEDIUMTEXT NOT NULL,
+  recipientsCount INT NOT NULL DEFAULT 0,
+  sentAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { fetchTeamMembers, resolveMediaUrl } from '../shared/lib/api'
+import { usePageSeo } from '../shared/lib/seo'
 import { Container, PageHero, Section } from '../shared/ui/Section'
 
 export interface TeamMember {
@@ -55,23 +57,28 @@ export const DEFAULT_TEAM: TeamMember[] = [
 ]
 
 export function EquipePage() {
-  const [team, setTeam] = useState<TeamMember[]>(DEFAULT_TEAM)
+  usePageSeo({
+    title: 'L’Équipe Rédactionnelle & Technique — 9G MÉDIA',
+    description:
+      'Journalistes, réalisateurs, designers et techniciens qui façonnent l’information panafricaine depuis Kinshasa.',
+    path: '/equipe',
+  })
 
-  useEffect(() => {
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const raw = localStorage.getItem('9g_custom_team_members')
-        if (raw) {
-          const custom: TeamMember[] = JSON.parse(raw)
-          if (custom && custom.length > 0) {
-            setTeam(custom)
-          }
-        }
-      } catch {
-        // Fallback to default team
-      }
-    }
-  }, [])
+  const query = useQuery({
+    queryKey: ['team'],
+    queryFn: fetchTeamMembers,
+  })
+
+  const team: TeamMember[] =
+    query.data && query.data.length > 0
+      ? query.data.map((m) => ({
+          id: m.id,
+          name: m.name,
+          role: m.role,
+          photoUrl: m.photoUrl,
+          bio: m.bio ?? undefined,
+        }))
+      : DEFAULT_TEAM
 
   return (
     <>
@@ -91,13 +98,11 @@ export function EquipePage() {
               >
                 <div className="relative aspect-[4/5] w-full overflow-hidden bg-ink">
                   <img
-                    src={m.photoUrl}
+                    src={resolveMediaUrl(m.photoUrl)}
                     alt={m.name}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     onError={(e) => {
-                      // Fallback if image path is not found
-                      e.currentTarget.src =
-                        'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80'
+                      e.currentTarget.src = '/equipe/dede-tshibangu.jpeg'
                     }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent opacity-80" />

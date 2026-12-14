@@ -8,14 +8,13 @@ import { SocialShareButtons } from '../../shared/ui/SocialShareButtons'
 import { photoForTone } from '../../shared/config/media'
 import { formatDate } from '../../shared/lib/format'
 import {
-  getCurrentUser,
-  getArticleLikes,
-  toggleArticleLike,
-  getArticleComments,
-  addArticleComment,
-  type UserProfile,
-  type CommentItem,
-} from '../../shared/lib/community'
+  fetchArticleCommentsApi,
+  fetchArticleLikesApi,
+  postArticleCommentApi,
+  resolveMediaUrl,
+  toggleArticleLikeApi,
+} from '../../shared/lib/api'
+import { getCurrentUser, type UserProfile, type CommentItem } from '../../shared/lib/community'
 import { AuthModal } from '../auth/AuthModal'
 
 interface ArticleReaderModalProps {
@@ -32,7 +31,6 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
   const [newCommentText, setNewCommentText] = useState('')
   const [commentSuccess, setCommentSuccess] = useState(false)
 
-  // Listen to auth changes and initial load
   useEffect(() => {
     setCurrentUser(getCurrentUser())
     const handleAuth = () => setCurrentUser(getCurrentUser())
@@ -40,16 +38,27 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
     return () => window.removeEventListener('9g_auth_change', handleAuth)
   }, [])
 
-  // Load likes and comments when item opens
   useEffect(() => {
     if (!item) return
-    setLikes(getArticleLikes(item.slug || item.id))
-    setComments(getArticleComments(item.slug || item.id))
+    const key = item.slug || item.id
+    let active = true
+    void fetchArticleLikesApi(key)
+      .then((res) => {
+        if (active) setLikes(res)
+      })
+      .catch(() => {})
+    void fetchArticleCommentsApi(key)
+      .then((rows) => {
+        if (active) setComments(rows)
+      })
+      .catch(() => {})
     setNewCommentText('')
     setCommentSuccess(false)
+    return () => {
+      active = false
+    }
   }, [item])
 
-  // ESC key to close
   useEffect(() => {
     if (!item) return
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -61,17 +70,21 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
 
   if (!item) return null
 
-  const photo = item.imageUrl || photoForTone(item.coverTone)
+  const photo = resolveMediaUrl(item.imageUrl) || photoForTone(item.coverTone)
   const isVideo = Boolean(item.youtubeUrl)
   const articleUrl = typeof window !== 'undefined' ? `${window.location.origin}/lire/${item.slug}` : undefined
 
-  function handleLike() {
+  async function handleLike() {
     if (!item) return
-    const res = toggleArticleLike(item.slug || item.id)
-    setLikes(res)
+    try {
+      const res = await toggleArticleLikeApi(item.slug || item.id)
+      setLikes(res)
+    } catch {
+      // ignore
+    }
   }
 
-  function handlePostComment(e: React.FormEvent) {
+  async function handlePostComment(e: React.FormEvent) {
     e.preventDefault()
     if (!item || !newCommentText.trim()) return
 
@@ -80,11 +93,15 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
       return
     }
 
-    const added = addArticleComment(item.slug || item.id, newCommentText, currentUser)
-    setComments((prev) => [added, ...prev])
-    setNewCommentText('')
-    setCommentSuccess(true)
-    setTimeout(() => setCommentSuccess(false), 4000)
+    try {
+      const added = await postArticleCommentApi(item.slug || item.id, newCommentText.trim())
+      setComments((prev) => [added, ...prev])
+      setNewCommentText('')
+      setCommentSuccess(true)
+      setTimeout(() => setCommentSuccess(false), 4000)
+    } catch {
+      setAuthModalOpen(true)
+    }
   }
 
   return (
@@ -97,7 +114,6 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
           className="relative my-auto w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-base-100 shadow-2xl border border-base-300 overflow-hidden text-ink"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header Bar */}
           <div className="sticky top-0 z-20 flex items-center justify-between border-b border-base-300 bg-base-100/95 px-6 py-4 backdrop-blur">
             <div className="flex items-center gap-3">
               <span className="rounded-full bg-teal/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-teal-deep">
@@ -123,14 +139,15 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
                 className="rounded-full p-2 text-neutral/60 hover:bg-base-200 hover:text-ink transition"
                 aria-label="Fermer"
               >
-                ✕
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
           </div>
 
-          {/* Modal Scrollable Body */}
           <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-10 sm:py-8 space-y-8">
-            {/* Title & Author */}
             <div>
               <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold leading-tight text-ink">
                 {item.title}
@@ -141,29 +158,27 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
               <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-b border-base-300/80 pb-4">
                 <div className="flex items-center gap-2 text-xs text-neutral/60 font-semibold uppercase tracking-wider">
                   <span>Par {item.author}</span>
-                  <span>•</span>
+                  <span>·</span>
                   <span>{formatDate(item.publishedAt, i18n.language)}</span>
                 </div>
 
-                {/* Like Button */}
                 <button
                   type="button"
-                  onClick={handleLike}
+                  onClick={() => void handleLike()}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold transition shadow-sm ${
                     likes.isLiked
                       ? 'bg-red-500 text-white shadow-red-500/20'
                       : 'bg-base-200 text-neutral hover:bg-base-300'
                   }`}
                 >
-                  <span className={`text-base leading-none transition-transform active:scale-125 ${likes.isLiked ? 'scale-110' : ''}`}>
-                    {likes.isLiked ? '❤️' : '🤍'}
-                  </span>
+                  <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  </svg>
                   <span>{likes.isLiked ? 'J’aime' : 'Liker'} ({likes.count})</span>
                 </button>
               </div>
             </div>
 
-            {/* Video Player or Cover Image */}
             {isVideo ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-600">
@@ -176,12 +191,10 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
               <CoverPanel tone={item.coverTone} imageUrl={photo} className="aspect-[16/9] w-full" />
             )}
 
-            {/* Article Markdown Body */}
             <div className="prose prose-slate max-w-none text-ink leading-relaxed">
               <BodyText text={item.body} />
             </div>
 
-            {/* Share and Interactivity bar */}
             <div className="rounded-2xl border border-base-300 bg-base-200/60 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-neutral/60">
@@ -194,19 +207,21 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
 
               <button
                 type="button"
-                onClick={handleLike}
+                onClick={() => void handleLike()}
                 className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition shadow ${
                   likes.isLiked ? 'bg-red-500 text-white' : 'bg-base-100 text-ink hover:bg-base-300'
                 }`}
               >
-                <span>{likes.isLiked ? '❤️ Vous avez aimé' : '🤍 J’aime cet article'}</span>
+                <svg viewBox="0 0 24 24" className={`h-4 w-4 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <span>{likes.isLiked ? 'Vous avez aimé' : 'J’aime cet article'}</span>
                 <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs font-extrabold">
                   {likes.count}
                 </span>
               </button>
             </div>
 
-            {/* Comments Section */}
             <div className="border-t border-base-300 pt-8">
               <div className="flex items-center justify-between mb-6">
                 <div>
@@ -219,14 +234,13 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
                 </div>
               </div>
 
-              {/* Comment Form or Auth Gate */}
               <div className="rounded-2xl border border-base-300 bg-base-200/50 p-5 mb-8">
                 {currentUser ? (
                   <form onSubmit={handlePostComment} className="space-y-3">
                     <div className="flex items-center justify-between text-xs text-neutral/70">
                       <div className="flex items-center gap-2">
                         <img
-                          src={currentUser.avatar}
+                          src={resolveMediaUrl(currentUser.avatar)}
                           alt={currentUser.name}
                           className="h-6 w-6 rounded-full object-cover border border-teal"
                         />
@@ -263,9 +277,6 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
                   </form>
                 ) : (
                   <div className="text-center py-4">
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-teal/15 text-teal mb-2">
-                      💬
-                    </div>
                     <h4 className="text-sm font-bold text-ink">
                       Vous souhaitez laisser un commentaire ou réagir ?
                     </h4>
@@ -285,7 +296,6 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
                 )}
               </div>
 
-              {/* Comments List */}
               <div className="space-y-4">
                 {comments.length === 0 ? (
                   <p className="text-center py-6 text-xs text-neutral/50 italic">
@@ -300,7 +310,7 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           <img
-                            src={comm.authorAvatar}
+                            src={resolveMediaUrl(comm.authorAvatar)}
                             alt={comm.authorName}
                             className="h-7 w-7 rounded-full object-cover bg-teal/20"
                           />
@@ -315,9 +325,9 @@ export function ArticleReaderModal({ item, onClose }: ArticleReaderModalProps) {
                             </span>
                           </div>
                         </div>
-                        {comm.likes > 0 && (
+                        {(comm.likes ?? 0) > 0 && (
                           <span className="text-[11px] font-semibold text-neutral/60">
-                            ❤️ {comm.likes}
+                            {comm.likes}
                           </span>
                         )}
                       </div>

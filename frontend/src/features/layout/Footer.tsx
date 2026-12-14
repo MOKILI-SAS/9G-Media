@@ -78,20 +78,20 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-semibold text-emerald-400 hover:text-emerald-300"
               >
-                <span>💬 WhatsApp : {SITE.phoneDisplay}</span>
+                <span>WhatsApp : {SITE.phoneDisplay}</span>
               </a>
             </li>
             <li>
               <a href={`tel:${SITE.phone}`} className="hover:text-teal">
-                📞 {SITE.phone}
+                Tél. : {SITE.phone}
               </a>
             </li>
             <li>
               <a href={`mailto:${SITE.email}`} className="hover:text-teal">
-                ✉️ {SITE.email}
+                E-mail : {SITE.email}
               </a>
             </li>
-            <li>📍 {t('brand.address')}</li>
+            <li>{t('brand.address')}</li>
           </ul>
         </div>
         <div>

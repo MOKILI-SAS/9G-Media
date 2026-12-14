@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { loginOrRegister, type UserProfile } from '../../shared/lib/community'
+import { isAxiosError } from 'axios'
+import { loginReader, registerReader } from '../../shared/lib/api'
+import { setCurrentUserSession, type UserProfile } from '../../shared/lib/community'
 
 interface AuthModalProps {
   isOpen: boolean
@@ -20,29 +22,59 @@ export function AuthModal({
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   if (!isOpen) return null
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
 
-    const cleanEmail = email.trim()
+    const cleanEmail = email.trim().toLowerCase()
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Veuillez entrer une adresse e-mail valide.')
       return
     }
 
-    if (tab === 'register' && !name.trim()) {
-      setError('Veuillez renseigner votre nom ou pseudonyme.')
+    if (tab === 'register' && name.trim().length < 2) {
+      setError('Veuillez renseigner votre nom ou pseudonyme (min. 2 caractères).')
       return
     }
 
-    const fallbackName = cleanEmail.split('@')[0] || 'Lecteur'
-    const user = loginOrRegister(name.trim() || fallbackName, cleanEmail)
-    onSuccess?.(user)
-    onClose()
+    if (password.length < 6) {
+      setError('Le mot de passe doit contenir au moins 6 caractères.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const res =
+        tab === 'register'
+          ? await registerReader(name.trim(), cleanEmail, password)
+          : await loginReader(cleanEmail, password)
+
+      const profile: UserProfile = {
+        id: res.user.id,
+        name: res.user.name,
+        email: res.user.email,
+        avatar: res.user.avatar,
+        role: 'reader',
+        createdAt: res.user.createdAt,
+      }
+      setCurrentUserSession(profile, res.token)
+      onSuccess?.(profile)
+      onClose()
+    } catch (err) {
+      if (isAxiosError(err)) {
+        const msg = (err.response?.data as { message?: string } | undefined)?.message
+        setError(msg || 'Impossible de vous authentifier. Vérifiez vos identifiants.')
+      } else {
+        setError('Une erreur réseau est survenue.')
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -57,7 +89,10 @@ export function AuthModal({
           className="absolute top-4 right-4 text-white/50 hover:text-white transition rounded-full p-1.5 hover:bg-white/10"
           aria-label="Fermer"
         >
-          ✕
+          <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
 
         <div className="text-center">
@@ -75,7 +110,6 @@ export function AuthModal({
           <p className="mt-2 text-xs text-white/70 leading-relaxed">{subtitle}</p>
         </div>
 
-        {/* Tab switch */}
         <div className="mt-6 flex rounded-lg bg-black/40 p-1 border border-white/10">
           <button
             type="button"
@@ -120,6 +154,7 @@ export function AuthModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex. Dédé Mbuyi"
+                required
                 className="w-full rounded-lg border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-teal focus:outline-none"
               />
             </div>
@@ -148,15 +183,22 @@ export function AuthModal({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
+              minLength={6}
+              required
               className="w-full rounded-lg border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-teal focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-teal py-2.5 text-sm font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition shadow-lg mt-2"
+            disabled={loading}
+            className="w-full rounded-lg bg-teal py-2.5 text-sm font-bold uppercase tracking-wider text-ink hover:bg-teal-light transition shadow-lg mt-2 disabled:opacity-60"
           >
-            {tab === 'register' ? 'Créer mon compte' : 'Se connecter'}
+            {loading
+              ? 'Validation...'
+              : tab === 'register'
+                ? 'Créer mon compte'
+                : 'Se connecter'}
           </button>
         </form>
       </div>

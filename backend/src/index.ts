@@ -1,10 +1,9 @@
 import 'dotenv/config'
-import { PrismaClient } from '@prisma/client'
 import { createApp } from './app.js'
 import { loadEnv } from './infra/env.js'
 import { JsonStore } from './infra/jsonStore.js'
 import { consoleMailer } from './infra/mailer.js'
-import { PrismaStore } from './infra/prismaStore.js'
+import { MysqlSqlStore } from './infra/mysqlStore.js'
 import type { DataStore } from './infra/storeTypes.js'
 
 async function main() {
@@ -12,15 +11,15 @@ async function main() {
   let store: DataStore
 
   if (env.DB_DRIVER === 'mysql') {
-    const prisma = new PrismaClient()
-    await prisma.$connect()
-    store = new PrismaStore(prisma)
-    console.log('[boot] MySQL / Prisma')
+    const mysqlStore = new MysqlSqlStore(env.DATABASE_URL!)
+    await mysqlStore.init()
+    store = mysqlStore
+    console.log('[boot] MySQL 8 — requêtes SQL directes (mysql2)')
   } else {
     const jsonStore = new JsonStore()
     jsonStore.init()
     store = jsonStore
-    console.log('[boot] file store — catalogue 9G MÉDIA (set DB_DRIVER=mysql when Docker MySQL is ready)')
+    console.log('[boot] file store — catalogue 9G MÉDIA (mode fichier local)')
   }
 
   const app = createApp(store, consoleMailer, env)

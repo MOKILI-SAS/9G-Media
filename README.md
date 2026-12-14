@@ -70,9 +70,9 @@ Sans fichier, le Hero reste cinématique (logo + copy) — pas de balise `<video
 
 Le monogramme officiel est dans `frontend/public/brand/logo-9g.png` (repli SVG : `logo-9g.svg`).
 
-## Site public (Netlify)
+## Site public (VPS Hostinger)
 
-https://nineg-media.netlify.app
+https://9gmedia.com
 
 ## E-mail de contact
 
@@ -95,4 +95,4 @@ Header: x-admin-key: change-me-admin-key-dev
 
 ## Stack
 
-React 18 + Vite + TypeScript · Tailwind + DaisyUI · React Router v6 · Framer Motion · Formik + Yup · Zustand · TanStack Query · i18next · qrcode.react · html5-qrcode · Node / Express · Prisma / MySQL 8
+React 18 + Vite + TypeScript · Tailwind + DaisyUI · React Router v6 · Framer Motion · Formik + Yup · Zustand · TanStack Query · i18next · qrcode.react · html5-qrcode · Node / Express · MySQL 8 (requêtes SQL directes `mysql2/promise`)

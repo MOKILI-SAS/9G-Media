@@ -1,15 +1,44 @@
 import axios, { isAxiosError } from 'axios'
-import type { BookingCreated, BookingPublic, NewsDto, ServiceDto } from '../types/api'
+import type {
+  BookingCreated,
+  BookingPublic,
+  CampaignDto,
+  CommentDto,
+  NewsDto,
+  PublicUserDto,
+  ServiceDto,
+  SubscriberDto,
+  TeamMemberDto,
+} from '../types/api'
 import { getNews, getService, listNews, listServices } from './staticCatalog'
 
 const rawBase = import.meta.env.VITE_API_URL?.trim() ?? ''
 export const useStaticApi = rawBase === 'static'
+const apiOrigin = rawBase && rawBase !== 'static' ? rawBase.replace(/\/$/, '') : ''
+
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url) return ''
+  if (url.startsWith('/uploads/') && apiOrigin) {
+    return `${apiOrigin}${url}`
+  }
+  return url
+}
 
 type Lang = 'fr' | 'en'
 
 function lang(): Lang {
   const current = document.documentElement.lang || 'fr'
   return current.startsWith('en') ? 'en' : 'fr'
+}
+
+function getClientId(): string {
+  if (typeof localStorage === 'undefined') return 'ssr-client'
+  let cid = localStorage.getItem('9g_client_id')
+  if (!cid) {
+    cid = `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`
+    localStorage.setItem('9g_client_id', cid)
+  }
+  return cid
 }
 
 export class ApiStatusError extends Error {
@@ -28,10 +57,35 @@ export function errorStatus(err: unknown): number | undefined {
 }
 
 export const api = axios.create({
-  baseURL: useStaticApi ? '/api/v1' : `${rawBase.replace(/\/$/, '')}/api/v1`,
+  baseURL: apiOrigin ? `${apiOrigin}/api/v1` : '/api/v1',
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 })
+
+let adminTokenCache = ''
+let userTokenCache = ''
+
+export function setAuthToken(token: string) {
+  adminTokenCache = token
+}
+
+export function setUserAuthToken(token: string) {
+  userTokenCache = token
+}
+
+function adminHeaders() {
+  const token =
+    adminTokenCache || (typeof localStorage !== 'undefined' ? localStorage.getItem('9g_cms_auth') ?? '' : '')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+function userHeaders() {
+  const token =
+    userTokenCache || (typeof localStorage !== 'undefined' ? localStorage.getItem('9g_user_token') ?? '' : '')
+  const headers: Record<string, string> = { 'x-client-id': getClientId() }
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  return headers
+}
 
 export function setApiLang(next: string): void {
   if (useStaticApi) return
@@ -122,6 +176,16 @@ export async function fetchNewsItem(slug: string): Promise<NewsDto> {
   }
 }
 
+export async function fetchTeamMembers(): Promise<TeamMemberDto[]> {
+  if (useStaticApi) return []
+  try {
+    const { data } = await api.get<{ data: TeamMemberDto[] }>('/team')
+    return data.data
+  } catch {
+    return []
+  }
+}
+
 export async function createBooking(payload: Record<string, unknown>): Promise<BookingCreated> {
   if (useStaticApi) {
     const serviceSlug = String(payload.serviceSlug ?? '')
@@ -176,7 +240,7 @@ export async function fetchBooking(reference: string): Promise<BookingPublic> {
   return data.data
 }
 
-export async function subscribeNewsletter(email: string, consent: boolean): Promise<{ created: boolean }> {
+export async function subscribeNewsletter(email: string, consent: boolean, source = 'footer'): Promise<{ created: boolean }> {
   if (useStaticApi) {
     const normalized = email.toLowerCase()
     try {
@@ -190,7 +254,7 @@ export async function subscribeNewsletter(email: string, consent: boolean): Prom
     }
     return { created: true }
   }
-  const { data } = await api.post<{ created: boolean }>('/newsletter', { email, consent, source: 'footer' })
+  const { data } = await api.post<{ created: boolean }>('/newsletter', { email, consent, source })
   return data
 }
 
@@ -209,16 +273,75 @@ export async function sendContact(payload: Record<string, unknown>): Promise<voi
   await api.post('/contact', payload)
 }
 
+// --- READER AUTH, LIKES, COMMENTS & METRICS ---
 
-// --- ADMIN & CMS API ---
+export async function registerReader(name: string, email: string, password: string): Promise<{ token: string; user: PublicUserDto }> {
+  const { data } = await api.post<{ data: { token: string; user: PublicUserDto } }>('/auth/register', {
+    name,
+    email,
+    password,
+  })
+  return data.data
+}
 
-export function setAuthToken(token: string) {
-  if (token) {
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`
-  } else {
-    delete api.defaults.headers.common['Authorization']
+export async function loginReader(email: string, password: string): Promise<{ token: string; user: PublicUserDto }> {
+  const { data } = await api.post<{ data: { token: string; user: PublicUserDto } }>('/auth/login', {
+    email,
+    password,
+  })
+  return data.data
+}
+
+export async function fetchArticleLikesApi(slug: string): Promise<{ count: number; isLiked: boolean }> {
+  const { data } = await api.get<{ data: { count: number; isLiked: boolean } }>(`/news/${slug}/likes`, {
+    headers: userHeaders(),
+  })
+  return data.data
+}
+
+export async function toggleArticleLikeApi(slug: string): Promise<{ count: number; isLiked: boolean }> {
+  const { data } = await api.post<{ data: { count: number; isLiked: boolean } }>(
+    `/news/${slug}/like`,
+    {},
+    { headers: userHeaders() },
+  )
+  return data.data
+}
+
+export async function fetchArticleCommentsApi(slug: string): Promise<CommentDto[]> {
+  const { data } = await api.get<{ data: CommentDto[] }>(`/news/${slug}/comments`)
+  return data.data
+}
+
+export async function postArticleCommentApi(slug: string, content: string): Promise<CommentDto> {
+  const { data } = await api.post<{ data: CommentDto }>(
+    `/news/${slug}/comments`,
+    { content },
+    { headers: userHeaders() },
+  )
+  return data.data
+}
+
+export async function incrementViews(slug: string): Promise<number | null> {
+  if (useStaticApi) return null
+  try {
+    const { data } = await api.post<{ data?: { views?: number } }>(`/news/${slug}/view`)
+    return typeof data?.data?.views === 'number' ? data.data.views : null
+  } catch {
+    return null
   }
 }
+
+export async function incrementClicks(slug: string): Promise<void> {
+  if (useStaticApi) return
+  try {
+    await api.post(`/news/${slug}/click`)
+  } catch {
+    // silently fail
+  }
+}
+
+// --- ADMIN & CMS API ---
 
 export async function loginAdmin(email: string, password: string): Promise<string> {
   const { data } = await api.post('/admin/login', { email, password })
@@ -227,39 +350,112 @@ export async function loginAdmin(email: string, password: string): Promise<strin
   return token
 }
 
+export async function adminUploadImage(file: File): Promise<string> {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('Impossible de lire le fichier.'))
+    reader.readAsDataURL(file)
+  })
+  const { data } = await api.post<{ data: { url: string } }>(
+    '/admin/upload',
+    {
+      filename: file.name,
+      contentType: file.type,
+      dataBase64: base64,
+    },
+    { headers: adminHeaders() },
+  )
+  return data.data.url
+}
+
+export async function adminFetchNews(): Promise<any[]> {
+  const { data } = await api.get<{ data: any[] }>('/admin/news', { headers: adminHeaders() })
+  return data.data
+}
+
 export async function adminCreateNews(payload: any): Promise<any> {
-  if (useStaticApi) return payload // mock fallback if static
-  const { data } = await api.post('/admin/news', payload)
+  const { data } = await api.post('/admin/news', payload, { headers: adminHeaders() })
   return data.data
 }
 
 export async function adminUpdateNews(id: string, payload: any): Promise<any> {
-  if (useStaticApi) return payload
-  const { data } = await api.put(`/admin/news/${id}`, payload)
+  const { data } = await api.put(`/admin/news/${id}`, payload, { headers: adminHeaders() })
   return data.data
 }
 
 export async function adminDeleteNews(id: string): Promise<void> {
-  if (useStaticApi) return
-  await api.delete(`/admin/news/${id}`)
+  await api.delete(`/admin/news/${id}`, { headers: adminHeaders() })
 }
 
 export async function adminFetchBookings(): Promise<any[]> {
   if (useStaticApi) return readBookings()
-  try {
-    const { data } = await api.get<{ data: any[] }>('/admin/bookings')
-    return data.data
-  } catch {
-    return readBookings()
-  }
+  const { data } = await api.get<{ data: any[] }>('/admin/bookings', { headers: adminHeaders() })
+  return data.data
 }
 
-export async function incrementViews(slug: string): Promise<void> {
-  if (useStaticApi) return
-  try {
-    await api.post(`/news/${slug}/view`)
-  } catch {
-    // silently fail
-  }
+export async function adminUpdateBookingStatus(reference: string, status: 'new' | 'in_review' | 'contacted' | 'closed'): Promise<void> {
+  await api.patch(`/admin/bookings/${reference}`, { status }, { headers: adminHeaders() })
 }
 
+export async function adminDeleteBooking(reference: string): Promise<void> {
+  await api.delete(`/admin/bookings/${reference}`, { headers: adminHeaders() })
+}
+
+export async function adminFetchSubscribers(): Promise<SubscriberDto[]> {
+  const { data } = await api.get<{ data: SubscriberDto[] }>('/admin/subscribers', { headers: adminHeaders() })
+  return data.data
+}
+
+export async function adminImportSubscribersBatch(
+  emails: string[],
+  source = 'Import CMS',
+): Promise<{ addedCount: number; duplicateCount: number }> {
+  const { data } = await api.post<{ data: { addedCount: number; duplicateCount: number } }>(
+    '/admin/subscribers/batch',
+    { emails, source },
+    { headers: adminHeaders() },
+  )
+  return data.data
+}
+
+export async function adminDeleteSubscriber(id: string): Promise<void> {
+  await api.delete(`/admin/subscribers/${id}`, { headers: adminHeaders() })
+}
+
+export async function adminFetchCampaigns(): Promise<CampaignDto[]> {
+  const { data } = await api.get<{ data: CampaignDto[] }>('/admin/campaigns', { headers: adminHeaders() })
+  return data.data
+}
+
+export async function adminCreateCampaign(payload: {
+  subject: string
+  previewText?: string
+  template: string
+  body: string
+}): Promise<CampaignDto> {
+  const { data } = await api.post<{ data: CampaignDto }>('/admin/campaigns', payload, { headers: adminHeaders() })
+  return data.data
+}
+
+export async function adminCreateTeamMember(payload: {
+  name: string
+  role: string
+  photoUrl: string
+  bio?: string
+}): Promise<TeamMemberDto> {
+  const { data } = await api.post<{ data: TeamMemberDto }>('/admin/team', payload, { headers: adminHeaders() })
+  return data.data
+}
+
+export async function adminUpdateTeamMember(
+  id: string,
+  payload: Partial<{ name: string; role: string; photoUrl: string; bio: string }>,
+): Promise<TeamMemberDto> {
+  const { data } = await api.put<{ data: TeamMemberDto }>(`/admin/team/${id}`, payload, { headers: adminHeaders() })
+  return data.data
+}
+
+export async function adminDeleteTeamMember(id: string): Promise<void> {
+  await api.delete(`/admin/team/${id}`, { headers: adminHeaders() })
+}

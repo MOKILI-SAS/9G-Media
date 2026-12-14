@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { COVER_TONES } from '../config/site'
 import { photoForTone } from '../config/media'
+import { resolveMediaUrl } from '../lib/api'
 import { cn } from '../lib/cn'
 
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
@@ -99,7 +100,7 @@ export function CoverPanel({
   children?: ReactNode
 }) {
   const gradient = COVER_TONES[tone ?? 'teal'] ?? 'from-teal to-teal-deep'
-  const photo = imageUrl || photoForTone(tone)
+  const photo = resolveMediaUrl(imageUrl) || photoForTone(tone)
   return (
     <div className={cn('relative overflow-hidden bg-gradient-to-br', gradient, className)}>
       <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -183,7 +184,7 @@ export function BodyText({ text, className }: { text: string; className?: string
         const imgMatch = trimmed.match(/^!\[(.*?)\]\((.*?)\)$/)
         if (imgMatch) {
           const alt = imgMatch[1]
-          const src = imgMatch[2]
+          const src = resolveMediaUrl(imgMatch[2])
           return (
             <figure key={idx} className="my-6 overflow-hidden rounded-xl border border-base-300 bg-base-200 shadow-sm">
               <img src={src} alt={alt || 'Illustration'} className="max-h-[520px] w-full object-cover" />

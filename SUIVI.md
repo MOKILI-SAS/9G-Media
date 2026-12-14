@@ -109,3 +109,22 @@
 - **Validation Technique :**
   - Tests unitaires et d'intégration : 6/6 passés avec succès (`npm run test`).
   - Compilation production : validée avec succès (`npm run build`).
+
+## 2026-12-14 — SESSION 9 : MySQL SQL Direct, Sécurité Env, Upload Serveur, Hero Dynamique & SEO 9gmedia.com
+- **Base de Données MySQL & Requêtes SQL Directes (`backend/src/infra/mysqlStore.ts`, `backend/sql/schema.sql`) :**
+  - Remplacement de Prisma dans le runtime par `MysqlSqlStore` utilisant `mysql2/promise` et des requêtes SQL préparées/paramétrées directes (`DB_DRIVER=mysql` par défaut dans `env.ts` et `.env.example`).
+  - Création automatique des tables au démarrage (`Service`, `News`, `Booking`, `Subscriber`, `ContactMessage`, `User`, `Comment`, `ArticleLike`, `TeamMember`, `NewsletterCampaign`).
+  - Correction de `JsonStore.init()` (`backend/src/infra/jsonStore.ts`) pour préserver les créations et modifications du CMS dans `runtime.json` lors des redémarrages.
+- **Sécurité & API Backend :**
+  - Suppression complète des mots de passe codés en dur dans `backend/src/modules/admin/router.ts` et suppression du fallback `JWT_SECRET` dans `env.ts` (vérification stricte `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` ou `ADMIN_PASSWORD` / `ADMIN_API_KEY`).
+  - Ajout de schémas Zod dédiés pour le CRUD articles, la gestion d'équipe, les statuts de réservations, l'import batch newsletter, les campagnes, l'inscription/connexion lecteur (`scrypt` + JWT) et les commentaires.
+  - Exposition complète de `youtubeUrl`, `imageUrl`, `views`, `clicks`, `isPublished` dans `presentNews` (`backend/src/lib/presenters.ts`) et ajout de `emissions` et `documentaire` dans `rubricEnum`.
+  - Nouvel endpoint sécurisé `POST /api/v1/admin/upload` avec vérification des signatures binaires (magic bytes) et stockage sur disque dans `backend/uploads/`.
+- **Frontend — Hero Articles, Articles Récents, Émissions & Interactions Réelles :**
+  - `Hero.tsx` : le carrousel Hero affiche désormais dynamiquement les articles marqués à la une (`isFeatured`), avec lien direct vers chaque article.
+  - `HomePage.tsx` & `FeaturedNews.tsx` : la section 2 devient « Articles récents » (tri chronologique des dernières publications).
+  - `EmissionsPage.tsx` : raccordé à l'API temps réel (`useQuery` + `fetchNews`) au lieu du catalogue statique.
+  - `ArticleDetailPage.tsx`, `AuthModal.tsx`, `EquipePage.tsx`, `CmsDashboardPage.tsx` : synchronisation serveur réelle des vues, clics, likes, commentaires, comptes lecteurs, membres d'équipe, réservations, abonnés newsletter et statistiques réelles du CMS (suppression des formules simulées).
+- **SEO & AI Search (`https://9gmedia.com`) :**
+  - Mise à jour du domaine cible vers `https://9gmedia.com` dans `index.html`, `robots.txt`, `sitemap.xml`, `llms.txt` et `deploy/nginx-hostinger.conf`.
+  - Génération dynamique du `/sitemap.xml` côté backend et hook `usePageSeo` pour les balises `canonical`, Open Graph et JSON-LD `NewsArticle` par page.

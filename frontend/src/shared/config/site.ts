@@ -31,6 +31,7 @@ export const SOCIAL = [
 ] as const
 
 export const SITE = {
+  domain: 'https://9gmedia.com',
   email: 'contact@9gmedias.cd',
   phone: '+243 814 231 661',
   phoneDisplay: '0814 231 661',

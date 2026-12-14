@@ -1,14 +1,14 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArticleCard } from '../features/news/ArticleCard'
-import { fetchNews } from '../shared/lib/api'
+import { fetchArticleLikesApi, fetchNews, resolveMediaUrl, toggleArticleLikeApi } from '../shared/lib/api'
+import { usePageSeo } from '../shared/lib/seo'
 import type { RubricSlug } from '../shared/config/site'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { SocialShareButtons } from '../shared/ui/SocialShareButtons'
 import { Container, EmptyState, ErrorState, PageHero, Section, Spinner } from '../shared/ui/Section'
-import { getArticleLikes, toggleArticleLike } from '../shared/lib/community'
 
 const DEFAULT_VIDEOS: Record<string, { url: string; title: string; excerpt: string }> = {
   documentaire: {
@@ -36,7 +36,13 @@ const DEFAULT_VIDEOS: Record<string, { url: string; title: string; excerpt: stri
 export function RubricPage({ rubric }: { rubric: RubricSlug }) {
   const { t, i18n } = useTranslation()
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
-  const [likes, setLikes] = useState<{ [key: string]: { count: number; isLiked: boolean } }>({})
+  const [likes, setLikes] = useState<{ count: number; isLiked: boolean }>({ count: 0, isLiked: false })
+
+  usePageSeo({
+    title: `${t(`rubrics.${rubric}.title`)} — 9G MÉDIA`,
+    description: t(`rubrics.${rubric}.lead`),
+    path: `/${rubric}`,
+  })
 
   const isCinemaRubric =
     rubric === 'documentaire' || rubric === 'decouverte' || rubric === 'portrait' || rubric === 'emissions'
@@ -48,12 +54,8 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
 
   const items = query.data ?? []
 
-  // All video items or items suitable for cinema player
-  const videoItems = useMemo(() => {
-    return items.filter((item) => Boolean(item.youtubeUrl))
-  }, [items])
+  const videoItems = useMemo(() => items.filter((item) => Boolean(item.youtubeUrl)), [items])
 
-  // Active playing video item
   const currentVideoItem = useMemo(() => {
     if (selectedVideoId) {
       const found = items.find((it) => it.id === selectedVideoId || it.slug === selectedVideoId)
@@ -64,7 +66,6 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
     return null
   }, [selectedVideoId, videoItems, items])
 
-  // Resolve video URL to play (custom or flagship fallback)
   const activeVideoUrl =
     currentVideoItem?.youtubeUrl || DEFAULT_VIDEOS[rubric]?.url || 'https://www.youtube.com/watch?v=0l2M_k38L5Y'
 
@@ -74,12 +75,27 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
   const activeVideoExcerpt =
     currentVideoItem?.excerpt || DEFAULT_VIDEOS[rubric]?.excerpt || t(`rubrics.${rubric}.lead`)
 
-  const currentKey = currentVideoItem?.slug || currentVideoItem?.id || rubric
-  const currentLike = likes[currentKey] ?? getArticleLikes(currentKey)
+  const currentSlug = currentVideoItem?.slug || rubric
 
-  function handleVideoLike() {
-    const res = toggleArticleLike(currentKey)
-    setLikes((prev) => ({ ...prev, [currentKey]: res }))
+  useEffect(() => {
+    let active = true
+    void fetchArticleLikesApi(currentSlug)
+      .then((res) => {
+        if (active) setLikes(res)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [currentSlug])
+
+  async function handleVideoLike() {
+    try {
+      const res = await toggleArticleLikeApi(currentSlug)
+      setLikes(res)
+    } catch {
+      // ignore network fail
+    }
   }
 
   return (
@@ -90,12 +106,10 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
         lead={t(`rubrics.${rubric}.lead`)}
       />
 
-      {/* Cinema Video Theater occupying the page for video rubrics */}
       {isCinemaRubric && (
         <section className="bg-slate-950 text-white py-8 sm:py-12 border-b border-teal/20 shadow-2xl">
           <Container>
             <div className="flex flex-col lg:flex-row gap-8 items-start">
-              {/* Main Cinema Video Screen */}
               <div className="w-full lg:w-8/12">
                 <div className="rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black">
                   <YouTubePlayer url={activeVideoUrl} title={activeVideoTitle} />
@@ -113,18 +127,19 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
                       </span>
                     </div>
 
-                    {/* Like button for this video */}
                     <button
                       type="button"
                       onClick={handleVideoLike}
                       className={`inline-flex items-center gap-2 rounded-full px-4 py-1 text-xs font-bold transition shadow ${
-                        currentLike.isLiked
+                        likes.isLiked
                           ? 'bg-red-600 text-white shadow-red-600/30'
                           : 'bg-white/10 text-white hover:bg-white/20'
                       }`}
                     >
-                      <span>{currentLike.isLiked ? '❤️' : '🤍'}</span>
-                      <span>{currentLike.isLiked ? 'Aimé' : 'Liker la vidéo'} ({currentLike.count})</span>
+                      <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${likes.isLiked ? 'fill-current' : 'fill-none stroke-current stroke-2'}`}>
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                      </svg>
+                      <span>{likes.isLiked ? 'Aimé' : 'Liker la vidéo'} ({likes.count})</span>
                     </button>
                   </div>
 
@@ -157,11 +172,13 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
                 </div>
               </div>
 
-              {/* Episode Playlist Sidebar */}
               <div className="w-full lg:w-4/12 rounded-2xl border border-white/10 bg-slate-900/90 p-5 shadow-xl">
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
-                    <span>🎞️</span>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 text-teal fill-none stroke-current stroke-2">
+                      <rect width="18" height="14" x="3" y="5" rx="2" />
+                      <polygon points="10 9 15 12 10 15 10 9" />
+                    </svg>
                     <span>Épisodes & Reportages</span>
                   </h3>
                   <span className="rounded bg-teal/20 px-2 py-0.5 text-[11px] font-bold text-teal">
@@ -176,9 +193,7 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
                     return (
                       <div
                         key={ep.id}
-                        onClick={() => {
-                          setSelectedVideoId(ep.id)
-                        }}
+                        onClick={() => setSelectedVideoId(ep.id)}
                         className={`group cursor-pointer rounded-xl p-3 transition border ${
                           isSelected
                             ? 'bg-teal/15 border-teal text-white shadow'
@@ -188,7 +203,7 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
                         <div className="flex gap-3">
                           <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-black">
                             <img
-                              src={ep.imageUrl || 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=300&q=80'}
+                              src={resolveMediaUrl(ep.imageUrl) || '/hero/hero-1.jpg'}
                               alt=""
                               className="h-full w-full object-cover group-hover:scale-105 transition"
                             />
@@ -220,7 +235,6 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
         </section>
       )}
 
-      {/* Grid of Other Articles / Reportages */}
       <Section>
         <Container>
           {query.isLoading ? <Spinner label={t('common.loading')} /> : null}
@@ -246,11 +260,7 @@ export function RubricPage({ rubric }: { rubric: RubricSlug }) {
 
               <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((n) => (
-                  <ArticleCard
-                    key={n.id}
-                    item={n}
-                    variant="grid"
-                  />
+                  <ArticleCard key={n.id} item={n} variant="grid" />
                 ))}
               </div>
             </div>

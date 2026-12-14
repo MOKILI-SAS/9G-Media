@@ -17,7 +17,7 @@ export function FeaturedNews({
   const more = rest.slice(3, 6)
 
   return (
-    <Section id="a-la-une" className="pt-8 sm:pt-12">
+    <Section id="articles-recents" className="pt-8 sm:pt-12">
       <Container>
         <SectionHeading
           kicker={t('news.kicker')}

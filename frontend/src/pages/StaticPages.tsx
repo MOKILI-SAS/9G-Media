@@ -2,10 +2,16 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ContactForm } from '../features/contact/ContactForm'
 import { SITE, SOCIAL } from '../shared/config/site'
+import { usePageSeo } from '../shared/lib/seo'
 import { BodyText, Container, PageHero, Section } from '../shared/ui/Section'
 
 export function MissionPage() {
   const { t } = useTranslation()
+  usePageSeo({
+    title: `${t('mission.title')} — 9G MÉDIA`,
+    description: t('mission.vision'),
+    path: '/mission',
+  })
   const points = t('mission.points', { returnObjects: true }) as string[]
   const timeline = t('realizations.items', { returnObjects: true }) as Array<{
     date: string
@@ -76,6 +82,11 @@ export function ParticiperPage() {
 
 export function ContactPage() {
   const { t } = useTranslation()
+  usePageSeo({
+    title: `${t('contact.title')} — 9G MÉDIA`,
+    description: t('contact.lead'),
+    path: '/contact',
+  })
   return (
     <>
       <PageHero kicker={t('contact.kicker')} title={t('contact.title')} lead={t('contact.lead')} />
@@ -95,14 +106,14 @@ export function ContactPage() {
                   rel="noopener noreferrer"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-5 text-sm font-bold text-white shadow-sm hover:bg-[#20ba57] transition"
                 >
-                  <span>💬 Discuter sur WhatsApp</span>
+                  <span>Discuter sur WhatsApp</span>
                   <span className="text-white/90">({SITE.phoneDisplay})</span>
                 </a>
                 <a
                   href={`tel:${SITE.phone}`}
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-ink/20 px-4 text-sm font-semibold text-ink hover:bg-ink hover:text-white transition"
                 >
-                  <span>📞 Appeler</span>
+                  <span>Appeler</span>
                 </a>
               </div>
             </div>

@@ -53,10 +53,48 @@ const MAIN_NAV_ITEMS = [
 ]
 
 const MORE_NAV_ITEMS = [
-  { path: '/portrait', label: 'Portraits & Trajectoires', icon: '👤' },
-  { path: '/services', label: 'Services & Devis', icon: '💼' },
-  { path: '/equipe', label: 'Équipe Rédactionnelle', icon: '👥' },
-  { path: '/contact', label: 'Contactez-nous', icon: '✉️' },
+  {
+    path: '/portrait',
+    label: 'Portraits & Trajectoires',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+    ),
+  },
+  {
+    path: '/services',
+    label: 'Services & Devis',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+        <rect width="20" height="14" x="2" y="7" rx="2" />
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+      </svg>
+    ),
+  },
+  {
+    path: '/equipe',
+    label: 'Équipe Rédactionnelle',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    ),
+  },
+  {
+    path: '/contact',
+    label: 'Contactez-nous',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-2">
+        <rect width="20" height="16" x="2" y="4" rx="2" />
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+      </svg>
+    ),
+  },
 ]
 
 export function Header() {

@@ -1,6 +1,6 @@
+import type { NewsRecord, ServiceRecord } from '../infra/storeTypes.js'
 import type { Lang } from '../lib/lang.js'
 import { pickLocalized } from '../lib/lang.js'
-import type { NewsRecord, ServiceRecord } from '../infra/storeTypes.js'
 
 export function presentService(s: ServiceRecord, lang: Lang) {
   return {
@@ -45,7 +45,12 @@ export function presentNews(n: NewsRecord, lang: Lang) {
     author: pickLocalized(lang, n.authorFr, n.authorEn),
     coverTone: n.coverTone,
     isFeatured: n.isFeatured,
+    isPublished: n.isPublished,
     publishedAt: n.publishedAt,
+    youtubeUrl: n.youtubeUrl ?? undefined,
+    imageUrl: n.imageUrl ?? undefined,
+    views: n.views ?? 0,
+    clicks: n.clicks ?? 0,
     title: pickLocalized(lang, n.titleFr, n.titleEn),
     excerpt: pickLocalized(lang, n.excerptFr, n.excerptEn),
     body: pickLocalized(lang, n.bodyFr, n.bodyEn),

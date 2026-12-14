@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Container, PageHero, Section } from '../shared/ui/Section'
-import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
+import { fetchNews, resolveMediaUrl } from '../shared/lib/api'
+import { usePageSeo } from '../shared/lib/seo'
+import { Container, PageHero, Section, Spinner } from '../shared/ui/Section'
 import { SocialShareButtons } from '../shared/ui/SocialShareButtons'
-import { listNews } from '../shared/lib/staticCatalog'
-import type { NewsDto } from '../shared/types/api'
+import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 
 interface EmissionShow {
   id: string
+  rubric: string
   title: string
   kicker: string
   tagline: string
@@ -22,6 +25,7 @@ interface EmissionShow {
 const EMISSIONS_LIST: EmissionShow[] = [
   {
     id: 'tasizomo',
+    rubric: 'tasizomo',
     title: 'Tasizomo',
     kicker: 'Débats & Société',
     tagline: 'L’émission de confrontation d’idées, d’analyse et de vérité.',
@@ -31,10 +35,11 @@ const EMISSIONS_LIST: EmissionShow[] = [
     path: '/tasizomo',
     youtubeId: '0l2M_k38L5Y',
     badge: 'Hebdomadaire',
-    coverUrl: 'https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?auto=format&fit=crop&w=800&q=80',
+    coverUrl: '/hero/hero-3.jpeg',
   },
   {
     id: 'ntoki-ya-kongo',
+    rubric: 'ntoki-ya-kongo',
     title: 'NTOKI YA KONGO',
     kicker: 'Art & Création',
     tagline: 'Le sanctuaire de la culture congolaise et du génie africain.',
@@ -44,10 +49,11 @@ const EMISSIONS_LIST: EmissionShow[] = [
     path: '/ntoki-ya-kongo',
     youtubeId: 'ScMzIvxBSi4',
     badge: 'Culture',
-    coverUrl: 'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=800&q=80',
+    coverUrl: '/hero/hero-4.jpeg',
   },
   {
     id: 'plateau-jeunes',
+    rubric: 'plateau-jeunes',
     title: 'Plateau des Jeunes',
     kicker: 'Relève & Avenir',
     tagline: 'La parole à ceux qui construisent l’Afrique de demain.',
@@ -57,10 +63,11 @@ const EMISSIONS_LIST: EmissionShow[] = [
     path: '/plateau-des-jeunes',
     youtubeId: '0l2M_k38L5Y',
     badge: 'Jeunesse',
-    coverUrl: 'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&w=800&q=80',
+    coverUrl: '/hero/hero-2.jpeg',
   },
   {
     id: 'documentaire',
+    rubric: 'documentaire',
     title: 'Documentaire & Découverte',
     kicker: 'Grand Format',
     tagline: 'Immersion au cœur des réalités et des paysages africains.',
@@ -68,12 +75,13 @@ const EMISSIONS_LIST: EmissionShow[] = [
       'Reportages au long cours explorant les splendeurs touristiques, les trésors cachés du bassin du Congo et les initiatives humaines qui changent la donne.',
     host: 'Production 9G MÉDIA Studio',
     path: '/documentaire',
-    youtubeId: 'kYJvM9T-Rz8',
+    youtubeId: '7uV8Y3V0q80',
     badge: 'Grand Reportage',
-    coverUrl: 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=800&q=80',
+    coverUrl: '/hero/hero-5.jpeg',
   },
   {
     id: 'recap-semaine',
+    rubric: 'recap-semaine',
     title: 'Récapitulatif de la semaine',
     kicker: 'Synthèse Info',
     tagline: 'L’essentiel de l’actualité africaine en 15 minutes chrono.',
@@ -83,10 +91,11 @@ const EMISSIONS_LIST: EmissionShow[] = [
     path: '/recapitulatif',
     youtubeId: 'ScMzIvxBSi4',
     badge: 'Chaque Samedi',
-    coverUrl: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80',
+    coverUrl: '/hero/hero-1.jpg',
   },
   {
     id: 'portrait',
+    rubric: 'portrait',
     title: 'Portrait',
     kicker: 'Trajectoires',
     tagline: 'Raconter la vie de ceux qui font bouger les lignes.',
@@ -94,20 +103,29 @@ const EMISSIONS_LIST: EmissionShow[] = [
       'Des entretiens intimes avec des leaders panafricains, des pionniers du monde des affaires, de la science et de la culture.',
     host: 'Rédaction 9G MÉDIA',
     path: '/portrait',
-    youtubeId: '0l2M_k38L5Y',
+    youtubeId: 'kYJvM9T-Rz8',
     badge: 'Mensuel',
-    coverUrl: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=800&q=80',
+    coverUrl: '/equipe/dede-tshibangu.jpeg',
   },
 ]
 
 export function EmissionsPage() {
-  const [videoArticles, setVideoArticles] = useState<NewsDto[]>([])
+  const { i18n, t } = useTranslation()
 
-  useEffect(() => {
-    const all = listNews('fr')
-    const videos = all.filter((item) => Boolean(item.youtubeUrl))
-    setVideoArticles(videos)
-  }, [])
+  usePageSeo({
+    title: 'Émissions & Chaîne YouTube — 9G MÉDIA',
+    description:
+      'Les programmes vidéos, talks Tasizomo, Ntoki ya Kongo, Plateau des Jeunes et documentaires de terrain 9G MÉDIA depuis Kinshasa.',
+    path: '/emissions',
+  })
+
+  const query = useQuery({
+    queryKey: ['news', i18n.language],
+    queryFn: () => fetchNews(),
+  })
+
+  const allNews = query.data ?? []
+  const videoArticles = useMemo(() => allNews.filter((item) => Boolean(item.youtubeUrl)), [allNews])
 
   return (
     <>
@@ -117,7 +135,15 @@ export function EmissionsPage() {
         lead="Plongez dans les programmes phares de 9G MÉDIA : débats de société, célébration culturelle, tribune de la jeunesse et grands documentaires panafricains."
       />
 
-      {/* Dynamic Video Broadcasts from CMS if available */}
+      {query.isLoading && (
+        <Section>
+          <Container>
+            <Spinner label={t('common.loading')} />
+          </Container>
+        </Section>
+      )}
+
+      {/* Dynamic Video Broadcasts from Backend / CMS */}
       {videoArticles.length > 0 && (
         <Section className="bg-ink text-white py-12 sm:py-16 border-b border-teal/20">
           <Container>
@@ -131,12 +157,12 @@ export function EmissionsPage() {
                 </h2>
               </div>
               <p className="text-xs text-white/60 max-w-md">
-                Lectures directes en streaming haute définition de nos enquêtes, documentaires et débats.
+                Lectures directes en streaming haute définition de nos enquêtes, documentaires et débats publiés au CMS.
               </p>
             </div>
 
             <div className="grid gap-8 lg:grid-cols-2">
-              {videoArticles.slice(0, 4).map((art) => (
+              {videoArticles.map((art) => (
                 <div
                   key={art.id}
                   className="rounded-2xl border border-white/10 bg-slate-900/90 overflow-hidden flex flex-col"
@@ -149,7 +175,7 @@ export function EmissionsPage() {
                       <span className="rounded bg-teal/20 text-teal px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
                         {art.rubric}
                       </span>
-                      <span className="text-[11px] text-white/50">{art.publishedAt}</span>
+                      <span className="text-[11px] text-white/50">{art.publishedAt?.slice(0, 10)}</span>
                     </div>
                     <h3 className="font-display mt-2 text-xl font-bold text-white hover:text-teal transition">
                       <Link to={`/lire/${art.slug}`}>{art.title}</Link>
@@ -157,7 +183,7 @@ export function EmissionsPage() {
                     <p className="mt-2 text-xs text-white/75 leading-relaxed line-clamp-3 flex-1">
                       {art.excerpt}
                     </p>
-                    <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
+                    <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
                       <SocialShareButtons
                         title={art.title}
                         url={typeof window !== 'undefined' ? `${window.location.origin}/lire/${art.slug}` : undefined}
@@ -190,54 +216,59 @@ export function EmissionsPage() {
           </div>
 
           <div className="grid gap-10 lg:grid-cols-2">
-            {EMISSIONS_LIST.map((show) => (
-              <div
-                key={show.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-200 shadow-sm transition hover:border-teal hover:shadow-xl"
-              >
-                <div className="relative aspect-video w-full overflow-hidden bg-ink">
-                  {show.youtubeId ? (
-                    <YouTubePlayer youtubeId={show.youtubeId} title={show.title} className="h-full w-full" />
-                  ) : (
-                    <img
-                      src={show.coverUrl}
-                      alt={show.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  )}
-                  <div className="absolute top-3 left-3 pointer-events-none">
-                    <span className="rounded-md bg-teal px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink">
-                      {show.badge}
+            {EMISSIONS_LIST.map((show) => {
+              const latestMatch = videoArticles.find((v) => v.rubric === show.rubric)
+              return (
+                <div
+                  key={show.id}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-200 shadow-sm transition hover:border-teal hover:shadow-xl"
+                >
+                  <div className="relative aspect-video w-full overflow-hidden bg-ink">
+                    {latestMatch?.youtubeUrl ? (
+                      <YouTubePlayer url={latestMatch.youtubeUrl} title={latestMatch.title} className="h-full w-full" />
+                    ) : show.youtubeId ? (
+                      <YouTubePlayer youtubeId={show.youtubeId} title={show.title} className="h-full w-full" />
+                    ) : (
+                      <img
+                        src={resolveMediaUrl(show.coverUrl)}
+                        alt={show.title}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    )}
+                    <div className="absolute top-3 left-3 pointer-events-none">
+                      <span className="rounded-md bg-teal px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink">
+                        {show.badge}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-1 flex-col p-6 sm:p-7">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal">
+                      {show.kicker}
                     </span>
+                    <h3 className="font-display mt-1 text-2xl font-bold text-ink group-hover:text-teal-deep transition">
+                      {show.title}
+                    </h3>
+                    <p className="mt-1 text-xs font-semibold text-neutral/60">
+                      {show.host}
+                    </p>
+                    <p className="mt-3 text-sm text-neutral/80 leading-relaxed flex-1">
+                      {show.description}
+                    </p>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-base-300/80 pt-4">
+                      <Link
+                        to={show.path}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-deep hover:text-teal transition"
+                      >
+                        <span>Voir tous les épisodes</span>
+                        <span>→</span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
-
-                <div className="flex flex-1 flex-col p-6 sm:p-7">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal">
-                    {show.kicker}
-                  </span>
-                  <h3 className="font-display mt-1 text-2xl font-bold text-ink group-hover:text-teal-deep transition">
-                    {show.title}
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-neutral/60">
-                    {show.host}
-                  </p>
-                  <p className="mt-3 text-sm text-neutral/80 leading-relaxed flex-1">
-                    {show.description}
-                  </p>
-
-                  <div className="mt-6 flex items-center justify-between border-t border-base-300/80 pt-4">
-                    <Link
-                      to={show.path}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-deep hover:text-teal transition"
-                    >
-                      <span>Voir tous les épisodes</span>
-                      <span>→</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </Container>
       </Section>

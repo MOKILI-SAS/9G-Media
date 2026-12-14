@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { isAxiosError } from 'axios'
+import { adminUploadImage, resolveMediaUrl } from '../../shared/lib/api'
 
 export interface MediaItem {
   url: string
@@ -29,6 +31,7 @@ export function MediaManagerModal({
   const [titleInput, setTitleInput] = useState('')
   const [captionInput, setCaptionInput] = useState('')
   const [isDragging, setIsDragging] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -40,31 +43,36 @@ export function MediaManagerModal({
 
   if (!isOpen) return null
 
-  const handleFileProcess = (file: File) => {
+  const handleFileProcess = async (file: File) => {
     setErrorMsg('')
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg('Veuillez sélectionner un fichier image valide (JPEG, PNG, WEBP, SVG).')
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      setErrorMsg('Format accepté : JPEG, PNG, WEBP ou GIF.')
       return
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-      setErrorMsg("L'image dépasse la taille maximale recommandée de 8 Mo.")
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg("L'image dépasse la taille maximale de 5 Mo.")
       return
     }
 
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const result = e.target?.result as string
-      setPreviewUrl(result)
-      setUrlInput(result)
+    setIsUploading(true)
+    try {
+      const uploadedUrl = await adminUploadImage(file)
+      setPreviewUrl(uploadedUrl)
+      setUrlInput(uploadedUrl)
       if (!titleInput) {
         setTitleInput(file.name.replace(/\.[^/.]+$/, ''))
       }
+    } catch (err) {
+      if (isAxiosError(err)) {
+        const msg = (err.response?.data as { message?: string } | undefined)?.message
+        setErrorMsg(msg || "Échec de l'envoi de l'image vers le serveur.")
+      } else {
+        setErrorMsg("Impossible de téléverser ce fichier.")
+      }
+    } finally {
+      setIsUploading(false)
     }
-    reader.onerror = () => {
-      setErrorMsg('Impossible de lire ce fichier.')
-    }
-    reader.readAsDataURL(file)
   }
 
   const handleDrop = (e: React.DragEvent) => {
@@ -208,11 +216,11 @@ export function MediaManagerModal({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   className="hidden"
                   onChange={(e) => {
                     if (e.target.files && e.target.files[0]) {
-                      handleFileProcess(e.target.files[0])
+                      void handleFileProcess(e.target.files[0])
                     }
                   }}
                 />
@@ -225,10 +233,16 @@ export function MediaManagerModal({
                 </div>
                 <div>
                   <p className="text-xs sm:text-sm font-semibold text-white">
-                    Glissez-déposez votre image ici, ou <span className="text-teal underline">parcourir</span>
+                    {isUploading ? (
+                      'Envoi en cours vers le serveur...'
+                    ) : (
+                      <>
+                        Glissez-déposez votre image ici, ou <span className="text-teal underline">parcourir</span>
+                      </>
+                    )}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    PNG, JPG, WebP ou SVG (max. 8 Mo)
+                    PNG, JPG, WebP ou GIF (max. 5 Mo)
                   </p>
                 </div>
               </div>
@@ -259,7 +273,7 @@ export function MediaManagerModal({
               </span>
               <div className="relative rounded-xl border border-slate-800 bg-black/60 overflow-hidden flex items-center justify-center max-h-56">
                 <img
-                  src={previewUrl}
+                  src={resolveMediaUrl(previewUrl)}
                   alt="Aperçu"
                   onError={() => setErrorMsg("Impossible de charger l'aperçu de cette image. Vérifiez le lien.")}
                   className="w-full h-auto max-h-52 object-contain"

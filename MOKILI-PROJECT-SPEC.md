@@ -31,7 +31,7 @@
   - Runtime : Node.js 20+ / ESM
   - Framework : Express 4
   - Validation : Zod
-  - ORM / Persistence : Prisma 6 + MySQL 8.0 / Dual-store JSON File (`DB_DRIVER=file` ou `mysql`)
+  - Persistence : MySQL 8.0 par défaut en requêtes SQL directes paramétrées (`mysql2/promise` + `backend/sql/schema.sql`) / Fallback fichier JSON local (`DB_DRIVER=file`)
   - Testing : Vitest + Supertest
 
 ---

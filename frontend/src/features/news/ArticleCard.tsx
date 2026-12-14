@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { RUBRICS } from '../../shared/config/site'
 import { photoForTone } from '../../shared/config/media'
+import { resolveMediaUrl } from '../../shared/lib/api'
 import { formatDate } from '../../shared/lib/format'
 import type { NewsDto } from '../../shared/types/api'
 import { cn } from '../../shared/lib/cn'
@@ -16,7 +17,7 @@ export function ArticleCard({
 }) {
   const { t, i18n } = useTranslation()
   const rubric = RUBRICS.find((r) => r.slug === item.rubric)
-  const photo = item.imageUrl || photoForTone(item.coverTone)
+  const photo = resolveMediaUrl(item.imageUrl) || photoForTone(item.coverTone)
   const label = rubric ? t(rubric.navKey) : item.rubric
   const isVideo = Boolean(item.youtubeUrl)
   const articleUrl = `/lire/${item.slug}`
