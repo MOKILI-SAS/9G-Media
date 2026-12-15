@@ -410,6 +410,11 @@ export async function adminDeleteNews(id: string): Promise<void> {
   await api.delete(`/admin/news/${id}`, { headers: adminHeaders() })
 }
 
+export async function adminDeleteAllNews(): Promise<{ deletedCount: number }> {
+  const { data } = await api.delete<{ data: { deletedCount: number } }>('/admin/news', { headers: adminHeaders() })
+  return data.data
+}
+
 export async function adminFetchBookings(): Promise<any[]> {
   if (useStaticApi) return readBookings()
   const { data } = await api.get<{ data: any[] }>('/admin/bookings', { headers: adminHeaders() })

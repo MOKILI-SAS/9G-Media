@@ -90,8 +90,8 @@ export class JsonStore implements DataStore {
     const loaded = JSON.parse(readFileSync(runtimePath, 'utf8')) as Partial<Runtime>
     this.runtime = {
       services: loaded.services && loaded.services.length > 0 ? stampServices(loaded.services) : stampServices(catalog.services),
-      // IMPORTANT: Preserve CMS edits/creations/deletions in runtime.json across restarts!
-      news: loaded.news && loaded.news.length > 0 ? stampNews(loaded.news) : stampNews(catalog.news),
+      // IMPORTANT: Preserve CMS edits/creations/deletions in runtime.json (including intentional [] empty list) across restarts!
+      news: Array.isArray(loaded.news) ? stampNews(loaded.news) : stampNews(catalog.news),
       bookings: loaded.bookings ?? [],
       subscribers: loaded.subscribers ?? [],
       contacts: loaded.contacts ?? [],
@@ -209,6 +209,13 @@ export class JsonStore implements DataStore {
     if (idx === -1) throw notFound('Article introuvable')
     this.runtime.news.splice(idx, 1)
     this.persist()
+  }
+
+  async deleteAllNews(): Promise<number> {
+    const count = this.runtime.news.length
+    this.runtime.news = []
+    this.persist()
+    return count
   }
 
   async incrementNewsViewsBySlug(slug: string): Promise<number> {

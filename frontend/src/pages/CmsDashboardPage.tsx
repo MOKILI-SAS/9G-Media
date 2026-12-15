@@ -9,6 +9,7 @@ import {
   adminCreateNews,
   adminUpdateNews,
   adminDeleteNews,
+  adminDeleteAllNews,
   adminFetchBookings,
   adminUpdateBookingStatus,
   adminDeleteBooking,
@@ -254,7 +255,7 @@ export function CmsDashboardPage() {
     return false
   })
   const [adminEmail, setAdminEmail] = useState('')
-  const [loggedAdminEmail, setLoggedAdminEmail] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('9g_cms_email') || 'admin@9gmedia.com' : 'admin@9gmedia.com'))
+  const [loggedAdminEmail, setLoggedAdminEmail] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('9g_cms_email') || 'Administrateur' : 'Administrateur'))
   const isDashDomain = typeof window !== 'undefined' && (window.location.hostname === 'dash.9gmedia.com' || window.location.hostname.startsWith('dash.'))
   const publicSiteUrl = isDashDomain ? 'https://9gmedia.com/' : '/'
 
@@ -702,6 +703,27 @@ export function CmsDashboardPage() {
     }
   }
 
+  const handleDeleteAllArticles = async () => {
+    if (articles.length === 0) return
+    if (
+      !window.confirm(
+        `Supprimer définitivement les ${articles.length} article(s) et émission(s) de la base de données ? Cette action est irréversible.`,
+      )
+    ) {
+      return
+    }
+    try {
+      const res = await adminDeleteAllNews()
+      await reloadArticles()
+      await queryClient.invalidateQueries({ queryKey: ['news'] })
+      await queryClient.invalidateQueries({ queryKey: ['news-item'] })
+      window.dispatchEvent(new CustomEvent('9g_news_updated'))
+      showToast(`${res.deletedCount} article(s) supprimé(s). La base est maintenant vierge.`)
+    } catch {
+      showToast('Erreur lors de la suppression globale')
+    }
+  }
+
   // TEAM MANAGEMENT HANDLERS
   const handleOpenNewMember = () => {
     setEditingMemberId(null)
@@ -887,7 +909,7 @@ export function CmsDashboardPage() {
                 autoComplete="email"
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="admin@9gmedia.com"
+                placeholder="adresse@domaine.com"
                 className="input input-bordered w-full bg-slate-950/80 text-white border-white/15 focus:border-teal text-sm rounded-xl"
               />
             </div>
@@ -1189,7 +1211,7 @@ export function CmsDashboardPage() {
               </div>
 
               {/* View Toggle & New Article CTA */}
-              <div className="flex items-center gap-2 justify-end">
+              <div className="flex flex-wrap items-center gap-2 justify-end">
                 <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800">
                   <button
                     onClick={() => setViewMode('cards')}
@@ -1208,6 +1230,16 @@ export function CmsDashboardPage() {
                     <span className="flex items-center gap-1.5"><IconList className="w-3.5 h-3.5" /> Tableau</span>
                   </button>
                 </div>
+
+                {articles.length > 0 && (
+                  <button
+                    onClick={handleDeleteAllArticles}
+                    className="btn btn-sm bg-red-950/60 text-red-300 border border-red-800/60 hover:bg-red-900/80 hover:text-white font-semibold rounded-xl px-3"
+                    title="Effacer tous les articles de la base de données"
+                  >
+                    <span className="flex items-center gap-1.5"><IconTrash className="w-3.5 h-3.5" /> Tout effacer</span>
+                  </button>
+                )}
 
                 <button
                   onClick={handleOpenNew}

@@ -45,7 +45,7 @@ describe('API smoke & security', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR')
   })
 
-  it('creates a booking, filters rubric, hides unpublished news, and exposes media fields', async () => {
+  it('creates a booking, filters rubric, hides unpublished news, and cleans up with bulk delete', async () => {
     const app = testApp()
     const created = await request(app)
       .post('/api/v1/bookings')
@@ -61,18 +61,57 @@ describe('API smoke & security', () => {
     expect(created.status).toBe(201)
     expect(created.body.reference).toMatch(/^9G-\d{8}-[A-F0-9]{4}$/)
 
+    const loginRes = await request(app).post('/api/v1/admin/login').send({
+      email: 'admin@9gmedia.com',
+      password: 'TestPassword9G!',
+    })
+    const adminToken = loginRes.body.data.token as string
+
+    const pubSlug = `pub-recap-${Date.now()}`
+    const draftSlug = `draft-hidden-${Date.now()}`
+    const pubRes = await request(app)
+      .post('/api/v1/admin/news')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        slug: pubSlug,
+        rubric: 'recap-semaine',
+        titleFr: 'Récap réel Kinshasa',
+        excerptFr: 'Extrait réel',
+        bodyFr: 'Contenu vérifié pour test publication.',
+        isPublished: true,
+      })
+    expect(pubRes.status).toBe(201)
+
+    const draftRes = await request(app)
+      .post('/api/v1/admin/news')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        slug: draftSlug,
+        rubric: 'articles',
+        titleFr: 'Brouillon test',
+        excerptFr: 'Extrait brouillon',
+        bodyFr: 'Contenu non publié.',
+        isPublished: false,
+      })
+    expect(draftRes.status).toBe(201)
+
     const news = await request(app).get('/api/v1/news')
     expect(news.status).toBe(200)
-    const rows = news.body.data as Array<{ slug: string; youtubeUrl?: string }>
-    const slugs = rows.map((n) => n.slug)
-    expect(slugs).not.toContain('brouillon-interne-non-publie')
-    expect(slugs).toContain('grille-9g-kasavubu')
+    const slugs = (news.body.data as Array<{ slug: string }>).map((n) => n.slug)
+    expect(slugs).toContain(pubSlug)
+    expect(slugs).not.toContain(draftSlug)
 
     const recap = await request(app).get('/api/v1/news').query({ rubric: 'recap-semaine' })
     expect(recap.status).toBe(200)
-    const recapSlugs = (recap.body.data as Array<{ rubric: string }>).map((n) => n.rubric)
-    expect(recapSlugs.every((r) => r === 'recap-semaine')).toBe(true)
-    expect(recapSlugs.length).toBeGreaterThan(0)
+    const recapRows = recap.body.data as Array<{ rubric: string; slug: string }>
+    expect(recapRows.some((n) => n.slug === pubSlug)).toBe(true)
+    expect(recapRows.every((n) => n.rubric === 'recap-semaine')).toBe(true)
+
+    const bulkDel = await request(app)
+      .delete('/api/v1/admin/news')
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(bulkDel.status).toBe(200)
+    expect(bulkDel.body.data.deletedCount).toBeGreaterThanOrEqual(2)
   })
 
   it('enforces admin login strictly from env and persists CMS CRUD + reader comments/likes', async () => {

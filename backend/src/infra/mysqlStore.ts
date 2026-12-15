@@ -324,6 +324,11 @@ export class MysqlSqlStore implements DataStore {
     if (affected === 0) throw notFound('Article introuvable')
   }
 
+  async deleteAllNews(): Promise<number> {
+    const [result] = await this.pool.execute('DELETE FROM News')
+    return (result as { affectedRows?: number }).affectedRows ?? 0
+  }
+
   async incrementNewsViewsBySlug(slug: string): Promise<number> {
     await this.pool.execute('UPDATE News SET views = views + 1 WHERE slug = ?', [slug])
     const [rows] = await this.pool.execute<RowDataPacket[]>('SELECT views FROM News WHERE slug = ? LIMIT 1', [slug])

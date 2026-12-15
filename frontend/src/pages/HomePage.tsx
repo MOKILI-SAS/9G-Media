@@ -127,11 +127,24 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredFeed.map((item) => (
-              <ArticleCard key={item.id} item={item} variant="grid" />
-            ))}
-          </div>
+          {!news.isLoading && filteredFeed.length === 0 ? (
+            <div className="mt-8 rounded-2xl border border-base-300 bg-base-200/50 p-10 text-center">
+              <p className="font-display text-lg font-bold text-ink">
+                {isEn ? 'No articles published in this section yet.' : 'Aucun article publié pour le moment dans cette rubrique.'}
+              </p>
+              <p className="mt-1.5 text-sm text-neutral/70">
+                {isEn
+                  ? 'New reports, portraits and shows from our Kinshasa newsroom will appear here as soon as they go live.'
+                  : 'Les prochains articles, portraits et émissions de la rédaction 9G MÉDIA apparaîtront ici dès leur publication.'}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredFeed.map((item) => (
+                <ArticleCard key={item.id} item={item} variant="grid" />
+              ))}
+            </div>
+          )}
 
           <div className="mt-12 text-center">
             <Link

@@ -201,6 +201,15 @@ export function adminRouter(store: DataStore, env: Env): Router {
     }
   })
 
+  router.delete('/news', async (_req, res, next) => {
+    try {
+      const deletedCount = await store.deleteAllNews()
+      res.json({ data: { deletedCount } })
+    } catch (err) {
+      next(err)
+    }
+  })
+
   router.delete('/news/:id', async (req, res, next) => {
     try {
       await store.deleteNews(req.params.id ?? '')

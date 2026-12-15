@@ -142,3 +142,14 @@
   - Rédaction du guide pas-à-pas `deploy/HOSTINGER-GODADDY-DEPLOY.md` (DNS GoDaddy + VPS Ubuntu + MySQL 8 + Certbot HTTPS).
 - **Contrôle Final Framework MOKILI :**
   - Vérification de l'artefact construit `frontend/dist` (aucun `localhost:4000` ni `netlify.app`), protection `.gitignore` des `.env`, build TypeScript/Vite 0 erreur et tests `7/7` passants.
+
+## 2026-12-15 — SESSION 11 : Nettoyage Catalogue Fictif, Masquage E-mail Login & Purge CMS Globale
+- **Suppression complète des articles fictifs :**
+  - Remplacement de `"news": [...]` par `"news": []` dans `backend/data/catalog.json` (services conservés intacts) et nettoyage de `backend/data/runtime.json`.
+  - Correction de `JsonStore.init()` (`backend/src/infra/jsonStore.ts`) pour conserver un tableau `news` volontairement vide (`[]`) entre les redémarrages sans ré-injecter d'exemples.
+- **Purge globale CMS (`DELETE /api/v1/admin/news`) :**
+  - Ajout de `deleteAllNews()` dans `DataStore` (`storeTypes.ts`), `JsonStore` et `MysqlSqlStore` (`DELETE FROM News`), exposé sur `DELETE /api/v1/admin/news` (`admin/router.ts`) et raccordé à un bouton confirmé « Tout effacer » dans l'onglet Articles de `CmsDashboardPage.tsx`.
+- **Sécurité Login CMS & États Vides :**
+  - Suppression de l'e-mail réel du média du placeholder de connexion (`adresse@domaine.com`) et du libellé par défaut dans `CmsDashboardPage.tsx`.
+  - Ajout d'un état vide propre dans `HomePage.tsx` (Section 4 « Le Fil de l'Information ») lorsque aucun article n'est encore publié.
+  - Adaptation des tests d'intégration `backend/src/__tests__/api.test.ts` sans dépendance aux anciens slugs fictifs.

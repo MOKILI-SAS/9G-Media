@@ -160,6 +160,7 @@ export interface DataStore {
   createNews(input: Partial<NewsRecord>): Promise<NewsRecord>
   updateNews(id: string, input: Partial<NewsRecord>): Promise<NewsRecord>
   deleteNews(id: string): Promise<void>
+  deleteAllNews(): Promise<number>
   incrementNewsViewsBySlug(slug: string): Promise<number>
   incrementNewsClicksBySlug(slug: string): Promise<number>
 
