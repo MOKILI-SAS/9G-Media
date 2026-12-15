@@ -62,6 +62,28 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (
+      isAxiosError(err) &&
+      err.response?.status === 401 &&
+      typeof err.config?.url === 'string' &&
+      err.config.url.startsWith('/admin') &&
+      !err.config.url.startsWith('/admin/login')
+    ) {
+      adminTokenCache = ''
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('9g_cms_auth')
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('9g_admin_unauthorized'))
+      }
+    }
+    return Promise.reject(err)
+  },
+)
+
 let adminTokenCache = ''
 let userTokenCache = ''
 

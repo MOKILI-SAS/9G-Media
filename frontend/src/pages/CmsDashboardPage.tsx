@@ -300,6 +300,16 @@ export function CmsDashboardPage() {
     showToast('Session fermée.')
   }
 
+  useEffect(() => {
+    const onExpired = () => {
+      setAuthToken('')
+      setIsAdminAuth(false)
+      setLoginError('Session expirée ou invalide. Veuillez vous reconnecter.')
+    }
+    window.addEventListener('9g_admin_unauthorized', onExpired)
+    return () => window.removeEventListener('9g_admin_unauthorized', onExpired)
+  }, [])
+
   // Active Navigation Tab
   const [activeTab, setActiveTab] = useState<'articles' | 'emissions' | 'services' | 'editor' | 'media' | 'subscribers' | 'team' | 'analytics'>('articles')
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
