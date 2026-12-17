@@ -34,6 +34,13 @@ function optionalText(value: unknown) {
   return value
 }
 
+function optionalNullableText(value: unknown) {
+  if (value === undefined) return undefined
+  if (value === null) return null
+  if (typeof value === 'string' && value.trim() === '') return null
+  return value
+}
+
 export const bookingBodySchema = z.object({
   serviceSlug: z.string().trim().min(2).max(80),
   fullName: z.string().trim().min(2).max(120),
@@ -83,24 +90,24 @@ export const newsQuerySchema = z.object({
 })
 
 export const adminNewsCreateSchema = z.object({
-  slug: z.preprocess(optionalText, z.string().trim().min(2).max(180).optional()),
+  slug: z.preprocess(optionalText, z.string().trim().min(1).max(191).optional()),
   rubric: rubricEnum.default('articles'),
   type: z.enum(['story', 'breaking']).default('story'),
   format: z.string().trim().min(2).max(40).default('article'),
-  titleFr: z.string().trim().min(3).max(255),
+  titleFr: z.string().trim().min(2).max(255),
   titleEn: z.preprocess(optionalText, z.string().trim().max(255).optional()),
-  excerptFr: z.string().trim().max(320).default(''),
-  excerptEn: z.preprocess(optionalText, z.string().trim().max(320).optional()),
-  bodyFr: z.string().trim().min(3).max(50000),
-  bodyEn: z.preprocess(optionalText, z.string().trim().max(50000).optional()),
-  authorFr: z.string().trim().min(2).max(120).default('Rédaction 9G MÉDIA'),
+  excerptFr: z.string().trim().max(500).default(''),
+  excerptEn: z.preprocess(optionalText, z.string().trim().max(500).optional()),
+  bodyFr: z.string().trim().min(1).max(100000),
+  bodyEn: z.preprocess(optionalText, z.string().trim().max(100000).optional()),
+  authorFr: z.preprocess(optionalText, z.string().trim().min(1).max(120).default('Rédaction 9G MÉDIA')),
   authorEn: z.preprocess(optionalText, z.string().trim().max(120).optional()),
   coverTone: z.string().trim().max(40).default('teal'),
   isFeatured: z.boolean().default(false),
   isPublished: z.boolean().default(true),
   publishedAt: z.string().nullable().optional(),
-  youtubeUrl: z.preprocess(optionalText, z.string().trim().max(512).optional()),
-  imageUrl: z.preprocess(optionalText, z.string().trim().max(1024).optional()),
+  youtubeUrl: z.preprocess(optionalNullableText, z.string().trim().max(512).nullable().optional()),
+  imageUrl: z.preprocess(optionalNullableText, z.string().trim().max(2048).nullable().optional()),
 })
 
 export const adminNewsUpdateSchema = adminNewsCreateSchema.partial()

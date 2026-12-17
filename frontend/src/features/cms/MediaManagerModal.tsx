@@ -45,13 +45,17 @@ export function MediaManagerModal({
 
   const handleFileProcess = async (file: File) => {
     setErrorMsg('')
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+    const lowerName = file.name.toLowerCase()
+    const validType =
+      ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'].includes(file.type.toLowerCase()) ||
+      /\.(jpe?g|png|webp|gif)$/.test(lowerName)
+    if (!validType) {
       setErrorMsg('Format accepté : JPEG, PNG, WEBP ou GIF.')
       return
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg("L'image dépasse la taille maximale de 5 Mo.")
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMsg("L'image dépasse la taille maximale de 15 Mo.")
       return
     }
 
@@ -67,6 +71,8 @@ export function MediaManagerModal({
       if (isAxiosError(err)) {
         const msg = (err.response?.data as { message?: string } | undefined)?.message
         setErrorMsg(msg || "Échec de l'envoi de l'image vers le serveur.")
+      } else if (err instanceof Error) {
+        setErrorMsg(err.message)
       } else {
         setErrorMsg("Impossible de téléverser ce fichier.")
       }
@@ -242,7 +248,7 @@ export function MediaManagerModal({
                     )}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    PNG, JPG, WebP ou GIF (max. 5 Mo)
+                    PNG, JPG, WebP ou GIF (compression automatique si &gt; 1,2 Mo)
                   </p>
                 </div>
               </div>

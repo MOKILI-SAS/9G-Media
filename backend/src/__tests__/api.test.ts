@@ -188,4 +188,71 @@ describe('API smoke & security', () => {
     })
     expect(res.status).toBe(400)
   })
+
+  it('uploads media via /api/v1/media, deduplicates duplicate slugs, and clears optional media on update', async () => {
+    const app = testApp()
+    const loginRes = await request(app).post('/api/v1/admin/login').send({
+      email: 'admin@9gmedia.com',
+      password: 'TestPassword9G!',
+    })
+    const adminToken = loginRes.body.data.token as string
+
+    const png1x1Base64 =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='
+    const uploadRes = await request(app)
+      .post('/api/v1/admin/upload')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        filename: 'cover.png',
+        contentType: 'image/png',
+        dataBase64: png1x1Base64,
+      })
+    expect(uploadRes.status).toBe(201)
+    expect(uploadRes.body.data.url).toMatch(/^\/api\/v1\/media\?f=/)
+
+    const mediaRes = await request(app).get(uploadRes.body.data.url)
+    expect(mediaRes.status).toBe(200)
+    expect(mediaRes.headers['content-type']).toContain('image/png')
+
+    const sharedSlug = `emission-test-${Date.now()}`
+    const first = await request(app)
+      .post('/api/v1/admin/news')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        slug: sharedSlug,
+        rubric: 'emissions',
+        titleFr: 'Émission Duplicate Test',
+        bodyFr: 'Contenu court.',
+        youtubeUrl: 'https://youtu.be/EAZneYwRSSE?si=NdusLBMPFHFl4Kpy',
+        imageUrl: uploadRes.body.data.url,
+        isPublished: true,
+      })
+    expect(first.status).toBe(201)
+
+    const second = await request(app)
+      .post('/api/v1/admin/news')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        slug: sharedSlug,
+        rubric: 'emissions',
+        titleFr: 'Émission Duplicate Test',
+        bodyFr: 'Deuxième publication même titre.',
+        isPublished: true,
+      })
+    expect(second.status).toBe(201)
+    expect(second.body.data.slug).not.toBe(first.body.data.slug)
+
+    const cleared = await request(app)
+      .put(`/api/v1/admin/news/${first.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        youtubeUrl: null,
+        imageUrl: null,
+      })
+    expect(cleared.status).toBe(200)
+    expect(cleared.body.data.youtubeUrl).toBeNull()
+    expect(cleared.body.data.imageUrl).toBeNull()
+
+    await request(app).delete('/api/v1/admin/news').set('Authorization', `Bearer ${adminToken}`)
+  })
 })

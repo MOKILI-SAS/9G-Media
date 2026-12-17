@@ -17,6 +17,7 @@ import {
 } from '../shared/lib/api'
 import { formatDate } from '../shared/lib/format'
 import { usePageSeo } from '../shared/lib/seo'
+import { getYouTubeThumbnailUrl } from '../shared/lib/youtube'
 import { YouTubePlayer } from '../shared/ui/YouTubePlayer'
 import { SocialShareButtons } from '../shared/ui/SocialShareButtons'
 import { BodyText, Container, CoverPanel, ErrorState, Section, Spinner } from '../shared/ui/Section'
@@ -65,15 +66,23 @@ export function ArticleDetailPage() {
         logo: { '@type': 'ImageObject', url: 'https://9gmedia.com/brand/logo-9g.png' },
       },
       mainEntityOfPage: canonical,
-      image: n.imageUrl ? [resolveMediaUrl(n.imageUrl)] : ['https://9gmedia.com/brand/logo-9g.png'],
+      image: n.imageUrl
+        ? [resolveMediaUrl(n.imageUrl)]
+        : getYouTubeThumbnailUrl(n.youtubeUrl)
+        ? [getYouTubeThumbnailUrl(n.youtubeUrl)]
+        : ['https://9gmedia.com/brand/logo-9g.png'],
     }
   }, [n])
+
+  const resolvedSeoImage = n?.imageUrl
+    ? resolveMediaUrl(n.imageUrl)
+    : getYouTubeThumbnailUrl(n?.youtubeUrl) || undefined
 
   usePageSeo({
     title: n ? `${n.title} — 9G MÉDIA` : 'Article — 9G MÉDIA',
     description: n?.excerpt || t('meta.description'),
     path: slug ? `/lire/${slug}` : '/articles',
-    imageUrl: n?.imageUrl ? resolveMediaUrl(n.imageUrl) : undefined,
+    imageUrl: resolvedSeoImage,
     type: n ? 'article' : 'website',
     publishedAt: n?.publishedAt,
     author: n?.author,
@@ -201,7 +210,7 @@ export function ArticleDetailPage() {
 
   return (
     <>
-      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} className="min-h-[24rem] text-white sm:min-h-[30rem] pt-20 sm:pt-24">
+      <CoverPanel tone={n.coverTone} imageUrl={n.imageUrl} youtubeUrl={n.youtubeUrl} className="min-h-[24rem] text-white sm:min-h-[30rem] pt-20 sm:pt-24">
         <Container className="flex min-h-[20rem] flex-col justify-end pb-8 sm:pb-12 sm:min-h-[24rem]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-teal px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink shadow-sm">
@@ -316,7 +325,14 @@ export function ArticleDetailPage() {
 
             {!n.youtubeUrl && n.imageUrl ? (
               <div className="overflow-hidden rounded-2xl border border-base-300 shadow-sm">
-                <img src={resolveMediaUrl(n.imageUrl)} alt={n.title} className="w-full max-h-[500px] object-cover" />
+                <img
+                  src={resolveMediaUrl(n.imageUrl)}
+                  alt={n.title}
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                  className="w-full max-h-[500px] object-cover"
+                />
               </div>
             ) : null}
 

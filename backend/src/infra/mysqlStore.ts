@@ -106,6 +106,14 @@ export class MysqlSqlStore implements DataStore {
       await this.pool.query(stmt)
     }
 
+    try {
+      await this.pool.execute(
+        'ALTER TABLE News MODIFY COLUMN excerptFr VARCHAR(512) NOT NULL, MODIFY COLUMN excerptEn VARCHAR(512) NOT NULL',
+      )
+    } catch {
+      // Safe fallback if ALTER privilege is restricted on existing DB user
+    }
+
     await this.seedIfEmpty()
   }
 
@@ -237,9 +245,29 @@ export class MysqlSqlStore implements DataStore {
     return rows[0] ? mapNews(rows[0]) : null
   }
 
+  private async resolveUniqueSlug(rawSlug?: string): Promise<string> {
+    const cleaned = (rawSlug || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/(^-|-$)+/g, '')
+      .slice(0, 160)
+    const base = cleaned || `article-${Date.now()}`
+    let candidate = base
+    let suffix = 2
+    while (suffix <= 50) {
+      const [rows] = await this.pool.execute<RowDataPacket[]>('SELECT id FROM News WHERE slug = ? LIMIT 1', [candidate])
+      if (rows.length === 0) return candidate
+      candidate = `${base.slice(0, 170)}-${suffix}`
+      suffix += 1
+    }
+    return `${base.slice(0, 160)}-${Date.now().toString(36)}`
+  }
+
   async createNews(input: Partial<NewsRecord>): Promise<NewsRecord> {
     const id = input.id || newId()
-    const slug = input.slug || `article-${Date.now()}`
+    const slug = await this.resolveUniqueSlug(input.slug || input.titleFr)
     const isPublished = input.isPublished ?? false
     const publishedAt = toMysqlDate(input.publishedAt ?? (isPublished ? new Date().toISOString() : null))
 
@@ -254,8 +282,8 @@ export class MysqlSqlStore implements DataStore {
         input.format || 'article',
         input.titleFr || '',
         input.titleEn || input.titleFr || '',
-        input.excerptFr || '',
-        input.excerptEn || input.excerptFr || '',
+        (input.excerptFr || '').slice(0, 512),
+        (input.excerptEn || input.excerptFr || '').slice(0, 512),
         input.bodyFr || '',
         input.bodyEn || input.bodyFr || '',
         input.authorFr || 'Rédaction 9G MÉDIA',
@@ -278,6 +306,17 @@ export class MysqlSqlStore implements DataStore {
     if (!existing[0]) throw notFound('Article introuvable')
     const cur = mapNews(existing[0])
 
+    const nextSlug = (input.slug ?? cur.slug).slice(0, 191)
+    if (nextSlug !== cur.slug) {
+      const [dup] = await this.pool.execute<RowDataPacket[]>(
+        'SELECT id FROM News WHERE slug = ? AND id <> ? LIMIT 1',
+        [nextSlug, id],
+      )
+      if (dup.length > 0) {
+        throw conflict('Un autre article utilise déjà ce lien (slug).')
+      }
+    }
+
     const isPublished = input.isPublished ?? cur.isPublished
     const publishedAt =
       input.publishedAt !== undefined
@@ -293,14 +332,14 @@ export class MysqlSqlStore implements DataStore {
         youtubeUrl = ?, imageUrl = ?
        WHERE id = ?`,
       [
-        input.slug ?? cur.slug,
+        nextSlug,
         input.rubric ?? cur.rubric,
         input.type ?? cur.type,
         input.format ?? cur.format,
         input.titleFr ?? cur.titleFr,
         input.titleEn ?? cur.titleEn,
-        input.excerptFr ?? cur.excerptFr,
-        input.excerptEn ?? cur.excerptEn,
+        (input.excerptFr ?? cur.excerptFr).slice(0, 512),
+        (input.excerptEn ?? cur.excerptEn).slice(0, 512),
         input.bodyFr ?? cur.bodyFr,
         input.bodyEn ?? cur.bodyEn,
         input.authorFr ?? cur.authorFr,

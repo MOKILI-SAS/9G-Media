@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react'
+import { isAxiosError } from 'axios'
 import { queryClient } from '../app/providers'
 import { Link } from 'react-router-dom'
 import { type CatalogNews } from '../shared/lib/staticCatalog'
+import { getYouTubeThumbnailUrl, isAutoYouTubeThumbnail } from '../shared/lib/youtube'
+import { BodyText } from '../shared/ui/Section'
 import {
   loginAdmin,
   setAuthToken,
@@ -313,6 +316,7 @@ export function CmsDashboardPage() {
 
   // Active Navigation Tab
   const [activeTab, setActiveTab] = useState<'articles' | 'emissions' | 'services' | 'editor' | 'media' | 'subscribers' | 'team' | 'analytics'>('articles')
+  const [isSavingArticle, setIsSavingArticle] = useState(false)
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRubric, setSelectedRubric] = useState<string>('all')
@@ -551,7 +555,16 @@ export function CmsDashboardPage() {
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '')
+        .slice(0, 160)
       setSlug(generated)
+    }
+  }
+
+  const handleYoutubeUrlChange = (val: string) => {
+    setYoutubeUrl(val)
+    const thumb = getYouTubeThumbnailUrl(val)
+    if (thumb && (!imageUrl.trim() || isAutoYouTubeThumbnail(imageUrl))) {
+      setImageUrl(thumb)
     }
   }
 
@@ -579,7 +592,7 @@ export function CmsDashboardPage() {
     setAuthor('Équipe TV 9G MÉDIA')
     setExcerpt('')
     setBody('')
-    setYoutubeUrl('https://www.youtube.com/watch?v=')
+    setYoutubeUrl('')
     setImageUrl('')
     setCoverTone('teal')
     setIsPublished(true)
@@ -639,38 +652,54 @@ export function CmsDashboardPage() {
     } else if (syntax === 'youtube') {
       const url = prompt('Collez le lien YouTube (Watch, Share ou Shorts) :', youtubeUrl || 'https://www.youtube.com/watch?v=...')
       if (url) {
-        setYoutubeUrl(url)
-        showToast('Vidéo YouTube liée !')
+        handleYoutubeUrlChange(url)
+        showToast('Vidéo YouTube liée et couverture extraite.')
       }
     }
   }
 
   const handleSaveArticle = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim() || !body.trim()) {
-      showToast('Le titre et le contenu sont requis.')
+    if (isSavingArticle) return
+
+    const cleanTitle = title.trim().slice(0, 255)
+    const cleanBody = body.trim()
+    const cleanYoutube = youtubeUrl.trim()
+    const cleanImage = imageUrl.trim() || getYouTubeThumbnailUrl(cleanYoutube)
+    const cleanExcerpt = (excerpt.trim() || cleanTitle).slice(0, 500)
+    const cleanAuthor = (author.trim() || 'Rédaction 9G MÉDIA').slice(0, 120)
+
+    if (cleanTitle.length < 2) {
+      showToast('Le titre doit contenir au moins 2 caractères.')
       return
     }
+    if (!cleanBody && !cleanYoutube) {
+      showToast('Renseignez un contenu rédactionnel ou un lien YouTube.')
+      return
+    }
+
+    const effectiveBody = cleanBody || cleanExcerpt || cleanTitle
     const payload = {
-      slug: slug || undefined,
+      slug: slug.trim().slice(0, 160) || undefined,
       rubric,
       type: 'story',
-      format: 'article',
-      titleFr: title,
-      titleEn: title,
-      excerptFr: excerpt || title,
-      excerptEn: excerpt || title,
-      bodyFr: body,
-      bodyEn: body,
-      authorFr: author,
-      authorEn: author,
+      format: cleanYoutube ? 'episode' : 'article',
+      titleFr: cleanTitle,
+      titleEn: cleanTitle,
+      excerptFr: cleanExcerpt,
+      excerptEn: cleanExcerpt,
+      bodyFr: effectiveBody,
+      bodyEn: effectiveBody,
+      authorFr: cleanAuthor,
+      authorEn: cleanAuthor,
       coverTone,
       isFeatured,
       isPublished,
       publishedAt: isPublished ? new Date().toISOString() : null,
-      youtubeUrl: youtubeUrl.trim() || undefined,
-      imageUrl: imageUrl.trim() || undefined,
+      youtubeUrl: cleanYoutube || null,
+      imageUrl: cleanImage || null,
     }
+    setIsSavingArticle(true)
     try {
       if (editingId) {
         await adminUpdateNews(editingId, payload)
@@ -681,11 +710,24 @@ export function CmsDashboardPage() {
       await queryClient.invalidateQueries({ queryKey: ['news'] })
       await queryClient.invalidateQueries({ queryKey: ['news-item'] })
       window.dispatchEvent(new CustomEvent('9g_news_updated'))
-      const isVideoRubric = ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(rubric) || !!youtubeUrl.trim()
+      const isVideoRubric = ['emissions', 'tasizomo', 'plateau-jeunes', 'ntoki-ya-kongo', 'documentaire'].includes(rubric) || !!cleanYoutube
       showToast(editingId ? (isVideoRubric ? 'Émission mise à jour avec succès.' : 'Article mis à jour avec succès.') : (isVideoRubric ? 'Nouvelle émission publiée avec succès.' : 'Nouvel article publié avec succès.'))
       setActiveTab(isVideoRubric ? 'emissions' : 'articles')
     } catch (err) {
-      showToast('Erreur lors de la sauvegarde')
+      if (isAxiosError(err)) {
+        const respData = err.response?.data as { message?: string; details?: { fieldErrors?: Record<string, string[]> } } | undefined
+        const fieldSummary = respData?.details?.fieldErrors
+          ? Object.entries(respData.details.fieldErrors)
+              .filter(([, msgs]) => msgs && msgs.length > 0)
+              .map(([field, msgs]) => `${field}: ${msgs[0]}`)
+              .join(' | ')
+          : ''
+        showToast(fieldSummary ? `${respData?.message || 'Validation'} (${fieldSummary})` : respData?.message || `Erreur serveur (${err.response?.status || 'réseau'}).`)
+      } else {
+        showToast('Erreur lors de la sauvegarde.')
+      }
+    } finally {
+      setIsSavingArticle(false)
     }
   }
 
@@ -1277,10 +1319,16 @@ export function CmsDashboardPage() {
                   >
                     {/* Media Thumbnail */}
                     <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
-                      {art.imageUrl ? (
+                      {art.imageUrl || getYouTubeThumbnailUrl(art.youtubeUrl) ? (
                         <img
-                          src={resolveMediaUrl(art.imageUrl)}
+                          src={resolveMediaUrl(art.imageUrl) || getYouTubeThumbnailUrl(art.youtubeUrl)}
                           alt={art.titleFr}
+                          onError={(e) => {
+                            const yt = getYouTubeThumbnailUrl(art.youtubeUrl)
+                            if (yt && e.currentTarget.src !== yt) {
+                              e.currentTarget.src = yt
+                            }
+                          }}
                           className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                         />
                       ) : (
@@ -1460,7 +1508,7 @@ export function CmsDashboardPage() {
                 onClick={handleOpenNewEmission}
                 className="btn btn-sm bg-red-600 hover:bg-red-500 text-white font-bold border-none rounded-xl shadow-lg shadow-red-600/20 px-4 self-start md:self-auto shrink-0"
               >
-                ▶️ Ajouter une Vidéo / Émission
+                <span className="flex items-center gap-1.5"><IconVideo className="w-4 h-4" /> Ajouter une Vidéo / Émission</span>
               </button>
             </div>
 
@@ -1474,7 +1522,7 @@ export function CmsDashboardPage() {
                   onClick={handleOpenNewEmission}
                   className="mt-4 btn btn-xs bg-red-600 hover:bg-red-500 text-white border-none rounded-lg"
                 >
-                  ▶️ Créer une émission
+                  <span className="flex items-center gap-1.5"><IconVideo className="w-3.5 h-3.5" /> Créer une émission</span>
                 </button>
               </div>
             ) : (
@@ -1486,10 +1534,16 @@ export function CmsDashboardPage() {
                   >
                     {/* Media Thumbnail */}
                     <div className="relative aspect-video w-full bg-slate-950 overflow-hidden">
-                      {art.imageUrl ? (
+                      {art.imageUrl || getYouTubeThumbnailUrl(art.youtubeUrl) ? (
                         <img
-                          src={resolveMediaUrl(art.imageUrl)}
+                          src={resolveMediaUrl(art.imageUrl) || getYouTubeThumbnailUrl(art.youtubeUrl)}
                           alt={art.titleFr}
+                          onError={(e) => {
+                            const yt = getYouTubeThumbnailUrl(art.youtubeUrl)
+                            if (yt && e.currentTarget.src !== yt) {
+                              e.currentTarget.src = yt
+                            }
+                          }}
                           className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                         />
                       ) : (
@@ -1793,10 +1847,11 @@ export function CmsDashboardPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={isSavingArticle}
                   onClick={handleSaveArticle}
-                  className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 shadow-lg px-6 rounded-xl"
+                  className="btn btn-sm bg-teal text-ink font-bold border-none hover:bg-teal/80 shadow-lg px-6 rounded-xl disabled:opacity-60"
                 >
-                  <span className="flex items-center gap-2"><IconCheck className="w-4 h-4" /> {editingId ? 'Enregistrer les modifications' : 'Publier l’article'}</span>
+                  <span className="flex items-center gap-2"><IconCheck className="w-4 h-4" /> {isSavingArticle ? 'Enregistrement...' : editingId ? 'Enregistrer les modifications' : 'Publier l’article'}</span>
                 </button>
               </div>
             </div>
@@ -1882,13 +1937,24 @@ export function CmsDashboardPage() {
                     <label className="block text-xs font-bold text-slate-300 uppercase">
                       Image de Couverture Principale
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => openMediaManager('cover')}
-                      className="text-xs text-teal hover:underline font-bold flex items-center gap-1"
-                    >
-                      <span className="flex items-center gap-1"><IconUpload className="w-3.5 h-3.5" /> Ouvrir le gestionnaire</span>
-                    </button>
+                    <div className="flex items-center gap-3">
+                      {imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setImageUrl('')}
+                          className="text-xs text-red-400 hover:underline font-semibold"
+                        >
+                          Retirer
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openMediaManager('cover')}
+                        className="text-xs text-teal hover:underline font-bold flex items-center gap-1"
+                      >
+                        <span className="flex items-center gap-1"><IconUpload className="w-3.5 h-3.5" /> Ouvrir le gestionnaire</span>
+                      </button>
+                    </div>
                   </div>
 
                   {imageUrl ? (
@@ -1903,7 +1969,7 @@ export function CmsDashboardPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <span className="rounded bg-teal/20 text-teal px-2 py-0.5 text-[10px] font-bold uppercase inline-block mb-1">
-                          Photo active
+                          {isAutoYouTubeThumbnail(imageUrl) ? 'Miniature YouTube extraite' : 'Photo active'}
                         </span>
                         <p className="text-xs text-slate-300 truncate font-mono">
                           {imageUrl.startsWith('data:') ? 'Image locale importée' : imageUrl}
@@ -1936,31 +2002,66 @@ export function CmsDashboardPage() {
                       <span>Vidéo YouTube Associée</span>
                       <span className="text-[10px] font-normal text-slate-400">(Émissions, Documentaires, etc.)</span>
                     </label>
-                    {youtubeUrl && (
+                    {getYouTubeThumbnailUrl(youtubeUrl) && (
                       <span className="text-[10px] rounded bg-red-900/40 text-red-300 px-2 py-0.5 font-bold">
-                        Lien détecté
+                        Lien YouTube valide
                       </span>
                     )}
                   </div>
                   <input
                     type="url"
                     value={youtubeUrl}
-                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    onChange={(e) => handleYoutubeUrlChange(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."
                     className="input input-bordered w-full bg-slate-950 text-white border-slate-700 text-xs font-mono rounded-xl"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    La vidéo sera intégrée avec notre lecteur haute définition et s’affichera directement en tête de l’article.
-                  </p>
+                  {getYouTubeThumbnailUrl(youtubeUrl) ? (
+                    <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950 p-2.5">
+                      <img
+                        src={getYouTubeThumbnailUrl(youtubeUrl)}
+                        alt="Miniature YouTube"
+                        className="h-14 w-24 rounded-lg object-cover shrink-0 border border-white/10"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-semibold text-white">Miniature YouTube détectée</p>
+                        <p className="text-[10px] text-slate-400">
+                          Utilisée automatiquement comme cover si aucune photo personnalisée n'est choisie.
+                        </p>
+                      </div>
+                      {imageUrl !== getYouTubeThumbnailUrl(youtubeUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const thumb = getYouTubeThumbnailUrl(youtubeUrl)
+                            if (thumb) {
+                              setImageUrl(thumb)
+                              showToast('Miniature YouTube appliquée comme couverture.')
+                            }
+                          }}
+                          className="btn btn-xs bg-teal/20 text-teal border-teal/40 hover:bg-teal hover:text-ink shrink-0"
+                        >
+                          Utiliser en cover
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Collez un lien YouTube (watch, youtu.be, Shorts) : la vidéo et sa miniature de couverture s'affichent automatiquement.
+                    </p>
+                  )}
                 </div>
 
                 {/* Excerpt */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                    Résumé Court / Accroche
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-300 uppercase">
+                      Résumé Court / Accroche
+                    </label>
+                    <span className="text-[10px] text-slate-400 font-mono">{excerpt.length}/500</span>
+                  </div>
                   <textarea
                     rows={2}
+                    maxLength={500}
                     value={excerpt}
                     onChange={(e) => setExcerpt(e.target.value)}
                     placeholder="Une ou deux phrases pour donner envie de lire..."
@@ -2101,8 +2202,12 @@ export function CmsDashboardPage() {
                       </div>
                     )}
 
-                    <div className="max-h-60 overflow-y-auto pr-1 text-xs text-slate-300 leading-relaxed whitespace-pre-line space-y-2">
-                      {body || 'Le contenu de votre publication apparaîtra ici en temps réel au fil de votre rédaction...'}
+                    <div className="max-h-60 overflow-y-auto pr-1">
+                      {body ? (
+                        <BodyText text={body} className="text-xs text-slate-300 leading-relaxed space-y-2 [&_h2]:text-white [&_h2]:text-sm [&_h3]:text-white [&_strong]:text-white" />
+                      ) : (
+                        <p className="text-xs text-slate-500">Le contenu de votre publication apparaîtra ici en temps réel au fil de votre rédaction...</p>
+                      )}
                     </div>
                   </div>
 

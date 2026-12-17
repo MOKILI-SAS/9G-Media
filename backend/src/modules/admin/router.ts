@@ -110,7 +110,13 @@ export function adminRouter(store: DataStore, env: Env): Router {
       const safeName = `${Date.now()}-${newId().slice(0, 8)}.${ext}`
       writeFileSync(path.join(uploadsDir, safeName), buffer)
 
-      res.status(201).json({ data: { url: `/uploads/${safeName}`, filename: safeName } })
+      res.status(201).json({
+        data: {
+          url: `/api/v1/media?f=${encodeURIComponent(safeName)}`,
+          legacyUrl: `/uploads/${safeName}`,
+          filename: safeName,
+        },
+      })
     } catch (err) {
       next(err)
     }

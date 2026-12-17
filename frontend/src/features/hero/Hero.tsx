@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { HERO_ROTATING_SLIDES, photoForTone } from '../../shared/config/media'
 import { RUBRICS } from '../../shared/config/site'
 import { resolveMediaUrl } from '../../shared/lib/api'
+import { getYouTubeThumbnailUrl } from '../../shared/lib/youtube'
 import type { NewsDto } from '../../shared/types/api'
 import { HeroSearch } from './HeroSearch'
 
@@ -33,9 +34,10 @@ export function Hero({ articles = [] }: { articles?: NewsDto[] }) {
       ? heroPool.map((art, idx) => {
           const rubric = RUBRICS.find((r) => r.slug === art.rubric)
           const fallbackSlide = HERO_ROTATING_SLIDES[idx % HERO_ROTATING_SLIDES.length]
+          const fallbackUrl = getYouTubeThumbnailUrl(art.youtubeUrl) || fallbackSlide?.src || photoForTone(art.coverTone)
           return {
             key: art.id,
-            src: resolveMediaUrl(art.imageUrl) || fallbackSlide?.src || photoForTone(art.coverTone),
+            src: resolveMediaUrl(art.imageUrl) || fallbackUrl,
             badge: rubric ? t(rubric.navKey) : art.rubric,
             isVideo: Boolean(art.youtubeUrl),
             title: art.title,

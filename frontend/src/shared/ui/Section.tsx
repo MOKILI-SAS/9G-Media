@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { COVER_TONES } from '../config/site'
 import { photoForTone } from '../config/media'
 import { resolveMediaUrl } from '../lib/api'
+import { getYouTubeThumbnailUrl } from '../lib/youtube'
 import { cn } from '../lib/cn'
 
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
@@ -91,19 +92,32 @@ export function ErrorState({ message, onRetry, retryLabel }: { message: string; 
 export function CoverPanel({
   tone,
   imageUrl,
+  youtubeUrl,
   className,
   children,
 }: {
   tone?: string
   imageUrl?: string
+  youtubeUrl?: string
   className?: string
   children?: ReactNode
 }) {
   const gradient = COVER_TONES[tone ?? 'teal'] ?? 'from-teal to-teal-deep'
-  const photo = resolveMediaUrl(imageUrl) || photoForTone(tone)
+  const fallbackPhoto = getYouTubeThumbnailUrl(youtubeUrl) || photoForTone(tone)
+  const photo = resolveMediaUrl(imageUrl) || fallbackPhoto
   return (
     <div className={cn('relative overflow-hidden bg-gradient-to-br', gradient, className)}>
-      <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <img
+        src={photo}
+        alt=""
+        onError={(e) => {
+          const img = e.currentTarget
+          if (img.dataset.fallbackApplied === '1') return
+          img.dataset.fallbackApplied = '1'
+          img.src = fallbackPhoto
+        }}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
       <div className="absolute inset-0 bg-ink/35" />
       <div className="relative h-full p-6 text-white sm:p-8">{children}</div>
     </div>

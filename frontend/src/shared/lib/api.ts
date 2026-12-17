@@ -18,10 +18,17 @@ const apiOrigin = rawBase && rawBase !== 'static' ? rawBase.replace(/\/$/, '') :
 
 export function resolveMediaUrl(url?: string | null): string {
   if (!url) return ''
-  if (url.startsWith('/uploads/') && apiOrigin) {
-    return `${apiOrigin}${url}`
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('/uploads/')) {
+    const filename = trimmed.slice('/uploads/'.length).split('?')[0] || ''
+    const pathUrl = `/api/v1/media?f=${encodeURIComponent(filename)}`
+    return apiOrigin ? `${apiOrigin}${pathUrl}` : pathUrl
   }
-  return url
+  if (trimmed.startsWith('/api/v1/media') && apiOrigin) {
+    return `${apiOrigin}${trimmed}`
+  }
+  return trimmed
 }
 
 type Lang = 'fr' | 'en'
@@ -372,21 +379,82 @@ export async function loginAdmin(email: string, password: string): Promise<strin
   return token
 }
 
-export async function adminUploadImage(file: File): Promise<string> {
-  const base64 = await new Promise<string>((resolve, reject) => {
+type UploadMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'
+
+function inferImageMime(file: File): UploadMime | null {
+  const t = file.type.toLowerCase()
+  if (t === 'image/jpeg' || t === 'image/jpg') return 'image/jpeg'
+  if (t === 'image/png') return 'image/png'
+  if (t === 'image/webp') return 'image/webp'
+  if (t === 'image/gif') return 'image/gif'
+  const lower = file.name.toLowerCase()
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
+  if (lower.endsWith('.png')) return 'image/png'
+  if (lower.endsWith('.webp')) return 'image/webp'
+  if (lower.endsWith('.gif')) return 'image/gif'
+  return null
+}
+
+function readAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result || ''))
     reader.onerror = () => reject(new Error('Impossible de lire le fichier.'))
-    reader.readAsDataURL(file)
+    reader.readAsDataURL(blob)
   })
+}
+
+async function compressImageIfNeeded(file: File, mime: UploadMime): Promise<{ base64: string; contentType: UploadMime }> {
+  if (mime === 'image/gif' || file.size <= 1.2 * 1024 * 1024 || typeof document === 'undefined') {
+    return { base64: await readAsDataUrl(file), contentType: mime }
+  }
+  try {
+    const objectUrl = URL.createObjectURL(file)
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image()
+        el.onload = () => resolve(el)
+        el.onerror = () => reject(new Error('Image decode failed'))
+        el.src = objectUrl
+      })
+      const maxDim = 1920
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1))
+      const w = Math.max(1, Math.round(img.width * scale))
+      const h = Math.max(1, Math.round(img.height * scale))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return { base64: await readAsDataUrl(file), contentType: mime }
+      ctx.drawImage(img, 0, 0, w, h)
+      const outMime: UploadMime = mime === 'image/png' ? 'image/png' : 'image/jpeg'
+      const dataUrl = canvas.toDataURL(outMime, 0.85)
+      if (dataUrl.length < file.size * 1.4) {
+        return { base64: dataUrl, contentType: outMime }
+      }
+    } finally {
+      URL.revokeObjectURL(objectUrl)
+    }
+  } catch {
+    // Fallback to raw file if canvas compression fails
+  }
+  return { base64: await readAsDataUrl(file), contentType: mime }
+}
+
+export async function adminUploadImage(file: File): Promise<string> {
+  const mime = inferImageMime(file)
+  if (!mime) {
+    throw new Error('Format image non supporté. Utilisez JPEG, PNG, WEBP ou GIF.')
+  }
+  const { base64, contentType } = await compressImageIfNeeded(file, mime)
   const { data } = await api.post<{ data: { url: string } }>(
     '/admin/upload',
     {
       filename: file.name,
-      contentType: file.type,
+      contentType,
       dataBase64: base64,
     },
-    { headers: adminHeaders() },
+    { headers: adminHeaders(), timeout: 60000 },
   )
   return data.data.url
 }

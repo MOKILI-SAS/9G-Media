@@ -136,11 +136,30 @@ export class JsonStore implements DataStore {
     return this.runtime.news.find((n) => n.slug === slug && n.isPublished) ?? null
   }
 
+  private resolveUniqueSlug(rawSlug?: string): string {
+    const cleaned = (rawSlug || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/(^-|-$)+/g, '')
+      .slice(0, 160)
+    const base = cleaned || `article-${Date.now()}`
+    let candidate = base
+    let suffix = 2
+    while (this.runtime.news.some((n) => n.slug === candidate)) {
+      candidate = `${base.slice(0, 170)}-${suffix}`
+      suffix += 1
+    }
+    return candidate
+  }
+
   async createNews(input: Partial<NewsRecord>): Promise<NewsRecord> {
     const isPublished = input.isPublished ?? false
+    const slug = this.resolveUniqueSlug(input.slug || input.titleFr)
     const news: NewsRecord = {
       id: input.id || newId(),
-      slug: input.slug || `article-${Date.now()}`,
+      slug,
       rubric: input.rubric || 'articles',
       type: input.type || 'story',
       format: input.format || 'article',
@@ -172,11 +191,15 @@ export class JsonStore implements DataStore {
     const idx = this.runtime.news.findIndex((n) => n.id === id)
     if (idx === -1) throw notFound('Article introuvable')
     const current = this.runtime.news[idx] as NewsRecord
+    const nextSlug = (input.slug ?? current.slug).slice(0, 191)
+    if (nextSlug !== current.slug && this.runtime.news.some((n) => n.slug === nextSlug && n.id !== id)) {
+      throw conflict('Un autre article utilise déjà ce lien (slug).')
+    }
     const updated: NewsRecord = {
       ...current,
       ...input,
       id: current.id,
-      slug: input.slug ?? current.slug,
+      slug: nextSlug,
       rubric: input.rubric ?? current.rubric,
       type: input.type ?? current.type,
       format: input.format ?? current.format,

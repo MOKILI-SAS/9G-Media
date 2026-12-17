@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { RUBRICS } from '../../shared/config/site'
 import { photoForTone } from '../../shared/config/media'
 import { resolveMediaUrl } from '../../shared/lib/api'
+import { getYouTubeThumbnailUrl } from '../../shared/lib/youtube'
 import { formatDate } from '../../shared/lib/format'
 import type { NewsDto } from '../../shared/types/api'
 import { cn } from '../../shared/lib/cn'
@@ -17,7 +18,15 @@ export function ArticleCard({
 }) {
   const { t, i18n } = useTranslation()
   const rubric = RUBRICS.find((r) => r.slug === item.rubric)
-  const photo = resolveMediaUrl(item.imageUrl) || photoForTone(item.coverTone)
+  const ytThumb = getYouTubeThumbnailUrl(item.youtubeUrl)
+  const fallbackPhoto = ytThumb || photoForTone(item.coverTone)
+  const photo = resolveMediaUrl(item.imageUrl) || fallbackPhoto
+  const handleImgError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget
+    if (img.dataset.fallbackApplied === '1') return
+    img.dataset.fallbackApplied = '1'
+    img.src = fallbackPhoto
+  }
   const label = rubric ? t(rubric.navKey) : item.rubric
   const isVideo = Boolean(item.youtubeUrl)
   const articleUrl = `/lire/${item.slug}`
@@ -30,6 +39,7 @@ export function ArticleCard({
             <img
               src={photo}
               alt={item.title}
+              onError={handleImgError}
               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -90,6 +100,7 @@ export function ArticleCard({
           <img
             src={photo}
             alt={item.title}
+            onError={handleImgError}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           {isVideo && (
@@ -135,6 +146,7 @@ export function ArticleCard({
           <img
             src={photo}
             alt={item.title}
+            onError={handleImgError}
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
           {isVideo && (

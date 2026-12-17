@@ -153,3 +153,15 @@
   - Suppression de l'e-mail réel du média du placeholder de connexion (`adresse@domaine.com`) et du libellé par défaut dans `CmsDashboardPage.tsx`.
   - Ajout d'un état vide propre dans `HomePage.tsx` (Section 4 « Le Fil de l'Information ») lorsque aucun article n'est encore publié.
   - Adaptation des tests d'intégration `backend/src/__tests__/api.test.ts` sans dépendance aux anciens slugs fictifs.
+
+## 2026-12-17 — SESSION 12 : Correction Médias Uploadés (`/api/v1/media`), Extraction Cover YouTube & Fiabilisation Sauvegarde CMS
+- **Diffusion fiable des images uploadées (`9gmedia.com` & `dash.9gmedia.com`) :**
+  - Ajout de la route sécurisée `GET /api/v1/media?f=<filename>` dans `backend/src/app.ts` et correction des règles Nginx (`location ^~ /api/`, `location ^~ /uploads/`, `location ^~ /assets/` dans `deploy/nginx-hostinger.conf`) afin d'éviter que le regex des extensions statiques (`.jpg`, `.png`, `.webp`) ne renvoie `404` sur `/uploads/`.
+  - `resolveMediaUrl()` (`frontend/src/shared/lib/api.ts`) redirige désormais `/uploads/<fichier>` vers `/api/v1/media?f=<fichier>` pour afficher immédiatement les photos déjà enregistrées ainsi que les nouveaux uploads.
+  - Compression/redimensionnement automatique côté client (`adminUploadImage`, timeout 60s) pour les photos mobiles > 1,2 Mo.
+- **Extraction automatique & repli miniature YouTube :**
+  - Création de `frontend/src/shared/lib/youtube.ts` (`extractYouTubeId`, `getYouTubeThumbnailUrl`) raccordé à `CmsDashboardPage.tsx`, `YouTubePlayer.tsx`, `ArticleCard.tsx`, `Hero.tsx`, `CoverPanel` (`Section.tsx`) et `ArticleDetailPage.tsx`, avec `onError` de secours.
+  - Dans le CMS, coller un lien YouTube pré-remplit automatiquement sa miniature officielle (`i.ytimg.com`) comme cover si aucune photo personnalisée n'est définie (avec bouton dédié « Utiliser en cover »), et `Aperçu Public en Direct` rend désormais `<BodyText />` avec les images inline.
+- **Fiabilisation enregistrement articles/émissions :**
+  - Déduplication automatique des `slug` dans `MysqlSqlStore` et `JsonStore` (suppression des erreurs `ER_DUP_ENTRY` lors de titres identiques/proches).
+  - Relèvement de la limite JSON Express à `1mb`, élargissement de `excerptFr`/`excerptEn` à `VARCHAR(512)` (avec migration `ALTER TABLE` sécurisée au boot), support de `null` pour effacer un média lors de la modification, verrou `isSavingArticle` et affichage détaillé des erreurs de validation.

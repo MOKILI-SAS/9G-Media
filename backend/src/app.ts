@@ -1,4 +1,5 @@
-﻿import { mkdirSync } from 'node:fs'
+﻿import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import cors from 'cors'
 import express from 'express'
 import rateLimit from 'express-rate-limit'
@@ -78,7 +79,7 @@ export function createApp(store: DataStore, mailer: Mailer, env: Env) {
     }),
   )
 
-  const defaultJson = express.json({ limit: '64kb' })
+  const defaultJson = express.json({ limit: '1mb' })
   app.use((req, res, next) => {
     if (req.path === '/api/v1/admin/upload') {
       next()
@@ -90,6 +91,31 @@ export function createApp(store: DataStore, mailer: Mailer, env: Env) {
 
   mkdirSync(uploadsDir, { recursive: true })
   app.use('/uploads', express.static(uploadsDir, { maxAge: '30d' }))
+
+  const MEDIA_MIME: Record<string, string> = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+  }
+  app.get('/api/v1/media', (req, res) => {
+    const raw = typeof req.query['f'] === 'string' ? req.query['f'].trim() : ''
+    const safeName = path.basename(raw)
+    if (!safeName || safeName !== raw || !/^[a-zA-Z0-9._-]+$/.test(safeName)) {
+      res.status(400).json({ code: 'BAD_REQUEST', message: 'Nom de fichier invalide' })
+      return
+    }
+    const fullPath = path.join(uploadsDir, safeName)
+    if (!existsSync(fullPath)) {
+      res.status(404).json({ code: 'NOT_FOUND', message: 'Média introuvable' })
+      return
+    }
+    const ext = path.extname(safeName).toLowerCase()
+    res.setHeader('Content-Type', MEDIA_MIME[ext] ?? 'application/octet-stream')
+    res.setHeader('Cache-Control', 'public, max-age=2592000')
+    res.send(readFileSync(fullPath))
+  })
 
   app.get('/sitemap.xml', async (_req, res, next) => {
     try {
